@@ -31,7 +31,7 @@ Example
         }
       ], "metadata":
       {"invocation":
-        "gplace place -m wag -j 3 -c \/release232\/pplacer\/gtdb_r232_ar53.refpkg -o classify_output\/classify\/intermediate_results\/gplace\/gplace.ar53.json align_output\/align\/gtdbtk.ar53.user_msa.fasta.gz"
+        "gplace place -m wag -j 10 -c \/release232\/pplacer\/gtdb_r232_ar53.refpkg -o classify_output\/classify\/intermediate_results\/gplace\/gplace.ar53.json align_output\/align\/gtdbtk.ar53.user_msa.fasta.gz"
       }, "version": 3, "fields":
       ["distal_length", "edge_num", "like_weight_ratio", "likelihood",
         "pendant_length"

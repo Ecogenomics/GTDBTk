@@ -33,13 +33,17 @@ Hardware requirements
      - Storage
      - Time
    * - Archaea
-     - ~20 GB
+     - ~16 GB
      - ~100 GB
      - ~45 minutes / 1,000 genomes @ 64 CPUs
    * - Bacteria
      - ~320 GB, or the limit set with ``--gplace_max_memory`` (e.g. 64 GB)
      - ~100 GB
      - ~45 minutes / 1,000 genomes @ 64 CPUs
+   * - ANI screen (skani), all genomes
+     - ~15 GB up to 50 genomes; ~40-50 GB above 50 genomes
+     - included above
+     - included above
 
 
 .. note::
@@ -50,6 +54,10 @@ Hardware requirements
    within that limit, with identical results; e.g. ``50G`` placed bacteria in 8 tiles with a ~45 GB
    peak, taking about 1.5× longer than untiled.
    See :ref:`faq_memory` for more information.
+
+   The ANI screen runs before placement and can need more memory than archaeal placement, or than bacterial
+   placement limited with ``--gplace_max_memory``: above 50 genomes, skani builds an index of all reference markers
+   (~40-50 GB on R232, measured with 16 CPUs). Plan for the larger of the ANI screen and placement.
 
 
 Python libraries
