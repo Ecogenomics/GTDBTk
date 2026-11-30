@@ -11,7 +11,7 @@ following 20 columns. Empty values are written as ``N/A``.
 Genomes are first compared with skani to all GTDB species representative genomes (ANI screen). A genome is assigned
 to a species when the closest representative with an alignment fraction (AF) ≥ ``--min_af`` (default 0.5) has an ANI
 within that representative's species-specific ANI circumscription radius. All other genomes are placed in the reference
-tree with pplacer and classified from their placement and relative evolutionary divergence (RED). Genomes assigned by
+tree with gPlace and classified from their placement and relative evolutionary divergence (RED). Genomes assigned by
 the ANI screen are only placed in the tree when ``--place_species`` is used.
 
 * ``user_genome``: unique identifier of the query genome, taken from the FASTA file name (or the batch file).
@@ -34,7 +34,8 @@ the ANI screen are only placed in the tree when ``--place_species`` is used.
 * ``closest_placement_taxonomy``: GTDB taxonomy of the above reference genome.
 * ``closest_placement_ani``: ANI between the query and the above reference genome, when available.
 * ``closest_placement_af``: AF between the query and the above reference genome, when available.
-* ``pplacer_taxonomy``: taxonomy inferred from the pplacer placement of the query genome in the reference tree.
+* ``placement_taxonomy``: taxonomy inferred from the placement of the query genome in the reference tree (called
+  ``pplacer_taxonomy`` before GTDB-Tk 2.9.0).
 * ``classification_method``: rule used to classify the genome. One of:
 
   * ``ani_screen``: species assigned from ANI and AF alone during the ANI screen; the genome is not placed in the
@@ -87,7 +88,7 @@ Example
 
 .. code-block:: text
 
-    user_genome	classification	closest_genome_reference	closest_genome_reference_radius	closest_genome_taxonomy	closest_genome_ani	closest_genome_af	closest_placement_reference	closest_placement_radius	closest_placement_taxonomy	closest_placement_ani	closest_placement_af	pplacer_taxonomy	classification_method	note	other_related_references(genome_id,species_name,radius,ANI,AF)	msa_percent	translation_table	red_value	warnings
+    user_genome	classification	closest_genome_reference	closest_genome_reference_radius	closest_genome_taxonomy	closest_genome_ani	closest_genome_af	closest_placement_reference	closest_placement_radius	closest_placement_taxonomy	closest_placement_ani	closest_placement_af	placement_taxonomy	classification_method	note	other_related_references(genome_id,species_name,radius,ANI,AF)	msa_percent	translation_table	red_value	warnings
     genome_1	d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanobrevibacter;s__Methanobrevibacter ruminantium	GCF_000024185.1	95.0	d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanobrevibacter;s__Methanobrevibacter ruminantium	100.0	1.0	N/A	N/A	N/A	N/A	N/A	N/A	ani_screen	classification based on ANI only	GCA_900321995.1, s__Methanobrevibacter sp900321995, 95.0, 80.9, 0.7; GCF_900114585.1, s__Methanobrevibacter olleyae, 95.0, 79.96, 0.55	N/A	N/A	N/A	N/A
     genome_2	d__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__VadinCA11 sp002498365	GCA_002498365.1	95.0	d__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__VadinCA11 sp002498365	99.16	0.94	GCA_002498365.1	95.0	d__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__VadinCA11 sp002498365	99.16	0.94	d__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__	taxonomic classification defined by topology and ANI	topological placement and ANI have congruent species assignments	GCA_002505345.1, s__VadinCA11 sp002505345, 95.0, 89.92, 0.89; GCA_002509405.1, s__VadinCA11 sp002509405, 95.0, 88.13, 0.89	87.1	11	N/A	N/A
     genome_3	d__Archaea;p__Thermoproteota;c__Nitrososphaeria;o__Nitrososphaerales;f__Nitrosopumilaceae;g__;s__	N/A	N/A	N/A	N/A	N/A	N/A	N/A	N/A	N/A	N/A	d__Archaea;p__Thermoproteota;c__Nitrososphaeria;o__Nitrososphaerales;f__Nitrosopumilaceae;g__;s__	taxonomic novelty determined using RED	N/A	N/A	85.47	11	0.89523	N/A

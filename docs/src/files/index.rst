@@ -38,7 +38,6 @@ The following files are output by GTDB-Tk throughout various stages of the pipel
    tree.log
    unrooted.tree
    user_msa.fasta
-   user_query_sketch.msh
    gtdbtk.json
    failed_genomes.tsv
 

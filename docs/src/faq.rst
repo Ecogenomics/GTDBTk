@@ -91,7 +91,7 @@ What is ``--place_species``?
 By default, genomes assigned to a species by the ANI screen are not placed in the reference tree (classification
 method ``ani_screen``). With ``--place_species``, they are also placed: the species assignment still comes from ANI,
 but the placement columns of the summary file are filled in and the ``note`` column reports whether placement and ANI
-agree. This increases run time and pplacer memory use. ``--place_species`` does not disable the ANI screen.
+agree. This increases run time and placement memory use. ``--place_species`` does not disable the ANI screen.
 
 
 Deprecated FAQ

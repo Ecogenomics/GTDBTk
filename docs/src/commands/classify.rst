@@ -13,7 +13,7 @@ using the output of the :ref:`align <commands/align>` step (``--align_dir``). Th
   of a representative when the alignment fraction (AF) is ≥ ``--min_af`` (default: 0.5) and the ANI is within that
   representative's species-specific ANI circumscription radius. These genomes are reported with the classification
   method ``ani_screen`` and are not placed in the reference tree, unless ``--place_species`` is used.
-* All other genomes are placed in the reference tree with pplacer and classified from their placement and relative
+* All other genomes are placed in the reference tree with gPlace and classified from their placement and relative
   evolutionary divergence (RED).
 * Unlike ``classify_wf``, ``classify`` does not write an ``ani_screen`` folder: ANI results are only reported in the
   :ref:`summary file <files/summary.tsv>`.

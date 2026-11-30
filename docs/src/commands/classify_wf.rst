@@ -73,14 +73,14 @@ place the results in ``<output_dir>``. Genomes must be in FASTA format (nucleoti
 The workflow supports several optional flags, including:
 
 * ``--cpus``: maximum number of CPUs to use.
-* ``--pplacer_cpus``: number of CPUs used by pplacer (pplacer memory use grows with the number of CPUs).
+* ``--gplace_cpus``: number of CPUs used by gPlace (default: ``--cpus``).
+* ``--gplace_max_memory``: memory gPlace may use, e.g. ``64G``. If placement does not fit, gPlace places the tree
+  tile by tile, with identical results (see :ref:`faq_memory`).
 * ``--min_perc_aa``: exclude genomes that do not have at least this percentage of amino acids in the MSA
   (default: 10).
 * ``--min_af``: minimum alignment fraction to assign a genome to a species cluster (default: 0.5).
 * ``--place_species``: also place genomes classified by the ANI screen in the reference tree.
 * ``--genes``: input files contain predicted proteins (amino acids); gene calling and the ANI screen are skipped.
-* ``--full_tree``: use the unsplit bacterial reference tree (requires much more memory).
-* ``--scratch_dir``: reduce pplacer memory use by writing to disk (slower).
 
 The taxonomic classification of each bacterial and archaeal genome is contained in the
 :ref:`[prefix].[domain].summary.tsv <files/summary.tsv>`  output files.

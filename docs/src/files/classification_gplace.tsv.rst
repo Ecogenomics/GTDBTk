@@ -5,12 +5,9 @@ classification_gplace.tsv
 
 The classification of query genomes based only on their placement in the reference tree.
 
-* ``[prefix].ar53.classification_pplacer.tsv``, ``[prefix].bac120.class_level.classification_pplacer_tree_[index].tsv``
-  and, with ``--full_tree``, ``[prefix].bac120.classification_pplacer.tsv``: two tab-separated columns without a header,
-  the genome identifier and the taxonomy from its placement (first example below).
-* ``[prefix].bac120.backbone.classification_pplacer.tsv`` (split mode): placement on the bacterial backbone tree, with a
-  header and the columns ``user_genome``, ``gtdb_taxonomy_red``, ``gtdb_taxonomy_terminal``, ``pplacer_taxonomy``,
-  ``is_terminal`` and ``red``.
+``[prefix].ar53.classification_gplace.tsv`` and ``[prefix].bac120.classification_gplace.tsv``: two tab-separated
+columns without a header, the genome identifier and the taxonomy from its placement. Before GTDB-Tk 2.9.0 these files
+were named ``classification_pplacer.tsv``, and split mode also wrote backbone and class-level files.
 
 Produced by
 -----------
