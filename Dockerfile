@@ -30,12 +30,12 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 # ------------------------------ INSTALL SKANI ------------------------------- #
 # ---------------------------------------------------------------------------- #
 
-RUN wget https://github.com/bluenote-1577/skani/archive/refs/tags/v0.3.1.tar.gz
-RUN tar -xvf v0.3.1.tar.gz
-RUN cd skani-0.3.1 && cargo install --path . --root /usr
+RUN wget https://github.com/bluenote-1577/skani/archive/refs/tags/v0.3.2.tar.gz
+RUN tar -xvf v0.3.2.tar.gz
+RUN cd skani-0.3.2 && cargo install --path . --root /usr
 RUN chmod +x /usr/bin/skani
 RUN cd ../
-RUN rm -rf v0.3.1.tar.gz skani-0.3.1
+RUN rm -rf v0.3.2.tar.gz skani-0.3.2
 
 # ---------------------------------------------------------------------------- #
 # --------------------- SET GTDB-TK MOUNTED DIRECTORIES ---------------------- #

@@ -5,6 +5,19 @@ classify
 
 Determine taxonomic classification of genomes.
 
+``classify`` is the last step of the :ref:`classify workflow <commands/classify_wf>` and can also be run on its own,
+using the output of the :ref:`align <commands/align>` step (``--align_dir``). The genomes must still be provided
+(``--genome_dir`` or ``--batchfile``), because ``classify`` runs its own ANI screen:
+
+* Each genome is compared with skani to all GTDB species representative genomes. A genome is assigned to the species
+  of a representative when the alignment fraction (AF) is ≥ ``--min_af`` (default: 0.5) and the ANI is within that
+  representative's species-specific ANI circumscription radius. These genomes are reported with the classification
+  method ``ani_screen`` and are not placed in the reference tree, unless ``--place_species`` is used.
+* All other genomes are placed in the reference tree with pplacer and classified from their placement and relative
+  evolutionary divergence (RED).
+* Unlike ``classify_wf``, ``classify`` does not write an ``ani_screen`` folder: ANI results are only reported in the
+  :ref:`summary file <files/summary.tsv>`.
+
 Arguments
 ---------
 
@@ -31,9 +44,9 @@ Files output
             * :ref:`gplace.[domain].out <files/gplace.domain.out>`
 * ani_screen
 * :ref:`[prefix].[domain].summary.tsv <files/summary.tsv>`
-* :ref:`[prefix].log <files/gtdbtk.log>`
-* :ref:`[prefix].json <files/gtdbtk.json>`
-* :ref:`[prefix].warnings.log <files/gtdbtk.warnings.log>`
+* :ref:`gtdbtk.log <files/gtdbtk.log>`
+* :ref:`gtdbtk.json <files/gtdbtk.json>`
+* :ref:`gtdbtk.warnings.log <files/gtdbtk.warnings.log>`
 
 
 Example
