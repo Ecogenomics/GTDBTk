@@ -11,7 +11,7 @@ The following files are output by GTDB-Tk throughout various stages of the pipel
 
    ani_closest.tsv
    ani_summary.tsv
-   classification_pplacer.tsv
+   classification_gplace.tsv
    classify.tree
    fasttree.log
    filtered.tsv
@@ -22,8 +22,8 @@ The following files are output by GTDB-Tk throughout various stages of the pipel
    msa.fasta
    pfam.tsv
    pfam_tophit.tsv
-   pplacer.domain.json
-   pplacer.domain.out
+   gplace.domain.json
+   gplace.domain.out
    prodigal_translation_table.tsv
    protein.faa
    protein.fna
@@ -38,7 +38,6 @@ The following files are output by GTDB-Tk throughout various stages of the pipel
    tree.log
    unrooted.tree
    user_msa.fasta
-   tree.mapping.tsv
    gtdbtk.json
    failed_genomes.tsv
 

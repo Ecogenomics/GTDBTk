@@ -50,52 +50,26 @@ One solution would be to use (`DendroPy <https://dendropy.org/>`_); a Python lib
 GTDB-Tk FAQ
 ------------
 
-.. _faq_pplacer:
+.. _faq_memory:
 
-GTDB-Tk reaches the memory limit / pplacer crashes
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+GTDB-Tk reaches the memory limit during placement
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The memory pplacer needs grows with the number of pplacer processes: placing genomes in the largest class-level
-tree (R232) needs ~140 GiB with 1 CPU and ~190 GiB with 64 CPUs (187.3 GiB measured). The host may also report
-more memory than is physically in use, due to how ``pplacer`` is implemented.
+Placing genomes in the reference tree with gPlace is the step that needs the most memory. By default
+gPlace places untiled: it holds the likelihood vectors of the whole reference tree in memory, which is
+the fastest way to place but needs about 300 GB for the bacterial tree, more than GTDB-Tk 2.8
+needed (~140 GB). gPlace warns in the GTDB-Tk log when its
+estimated peak memory is above the memory available to it (the machine's memory, or a SLURM or cgroup limit).
 
-When pplacer runs, it goes through several steps notable detailed below:
+Use ``--gplace_max_memory`` to set the memory gPlace may use, for example ``--gplace_max_memory 64G``
+(``K``, ``M``, ``G`` and ``T`` are binary units, as in SLURM; a plain number is GiB). If placement does
+not fit within that limit, gPlace places the tree tile by tile: the results are identical, the run is
+slower. Leave some memory for the rest of GTDB-Tk, e.g. set it a few GB below your job's memory request.
 
-#. pplacer requests an uninitialised chunk of memory from the host (say, 150 GB).
+``--scratch_dir`` from earlier versions has no effect with gPlace, and ``--pplacer_cpus`` is read as
+``--gplace_cpus``; both will be removed in the next release.
 
-   * VIRT = 150 GB ``[virtual memory memory, i.e. the amount of memory mapped]``
-
-   * RES ~= 0 GB ``[amount of memory physically in use]``
-
-#. pplacer starts caching information to that chunk of memory
-
-   * VIRT = 150 GB
-
-   * RES -> 150 GB  (slowly increases to 150 GB as caching information is written)
-
-   .. note::
-      If pplacer crashes here, you likely don't have enough free memory on the server.
-
-#. pplacer starts placing genomes into the tree
-
-   #. the main pplacer thread forks for each ``--pplacer_cpus`` or ``--cpus`` (if not specified).
-
-      * Unix uses the `copy-on-write <https://en.wikipedia.org/wiki/Copy-on-write>`_ method for each child.
-
-      .. note::
-         This means that a new process will appear using the same amount of memory as the parent (150 GB).
-         Due to copy-on-write, the cached tree is shared and is not copied for each process, so the host will report
-         pplacer using a total of ``PARENT_MEMORY * (N_CHILDREN + 1)`` GB, much more than is physically in use.
-
-   #. each worker reads the shared cache, and uses some memory of its own while placing genomes
-      (about 0.75 GiB per additional process with the largest class-level tree in R232), then exits once the
-      queue of query genomes is depleted.
-
-
-For example, running GTDB-Tk on the bacterial tree with 1 CPU requires ~140 GiB of physical memory, but the host
-will report ~280 GiB of memory in use. With 64 CPUs, it requires ~190 GiB of physical memory.
-
-If memory is short, use fewer pplacer processes (e.g. ``--pplacer_cpus 1``); the ``--scratch_dir`` parameter may also help.
+See the `gPlace documentation <https://cmc-aau.github.io/gPlace/advanced/memory.html>`_ for details.
 
 
 How is GTDB-Tk validating species assignments using average nucleotide identity?
@@ -117,7 +91,7 @@ What is ``--place_species``?
 By default, genomes assigned to a species by the ANI screen are not placed in the reference tree (classification
 method ``ani_screen``). With ``--place_species``, they are also placed: the species assignment still comes from ANI,
 but the placement columns of the summary file are filled in and the ``note`` column reports whether placement and ANI
-agree. This increases run time and pplacer memory use. ``--place_species`` does not disable the ANI screen.
+agree. This increases run time and placement memory use. ``--place_species`` does not disable the ANI screen.
 
 
 Deprecated FAQ
