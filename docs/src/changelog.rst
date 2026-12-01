@@ -34,6 +34,7 @@ Changes:
 Bug Fixes:
 
 * (`#723 <https://github.com/Ecogenomics/GTDBTk/pull/723>`_) GTDB-Tk no longer hangs in parallel steps such as "Running Prodigal" (``AttributeError: 'Parallel' object has no attribute '__process_manager'``) under the ``spawn`` and ``forkserver`` start methods, the default on macOS since Python 3.8 and on Linux from Python 3.14 (`#619 <https://github.com/Ecogenomics/GTDBTk/issues/619>`_, `#683 <https://github.com/Ecogenomics/GTDBTk/issues/683>`_). Thanks @cmkobel for the fix and the tests.
+* (`#735 <https://github.com/Ecogenomics/GTDBTk/pull/735>`_) ``ani_rep``: genomes without any skani hit now have all six columns in ``ani_closest.tsv`` (the last one was missing). Thanks @chenyangsu for the fix and the test.
 
 2.8.0
 -----
