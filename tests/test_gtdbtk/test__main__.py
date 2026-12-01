@@ -54,7 +54,7 @@ class TestMain(unittest.TestCase):
         expected = {
             'genome_1': 'd__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanobrevibacter;s__Methanobrevibacter ruminantium',
             'genome_2': 'd__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__VadinCA11 sp002498365',
-            'genome_3': 'd__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__VadinCA11 sp002498365'
+            'genome_3': 'd__Archaea;p__Thermoplasmatota;c__Thermoplasmata;o__Methanomassiliicoccales;f__Methanomethylophilaceae;g__VadinCA11;s__VadinCA11 sp002497195'
         }
         actual = {k: v.classification for k, v in classify_file.rows.items()}
         self.assertDictEqual(expected, actual)
@@ -63,7 +63,7 @@ class TestMain(unittest.TestCase):
     def test_de_novo_wf(self):
         args = ['python', '-m', 'gtdbtk', 'de_novo_wf', '--archaea', '--genome_dir',
                 self.genome_dir, '--out_dir', self.dir_tmp, '--cpus', self.cpus,
-                '--outgroup_taxon', 'p__Altarchaeota']
+                '--outgroup_taxon', 'p__Altiarchaeota']
         proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8')
         stdout, stderr = proc.communicate()
         self.assertEqual(proc.returncode, 0)
@@ -131,7 +131,7 @@ class TestMain(unittest.TestCase):
         stdout, stderr = proc.communicate()
         self.assertEqual(proc.returncode, 0)
 
-        msa_file = os.path.join(align_dir, 'align', 'gtdbtk.ar53.msa.fasta')
+        msa_file = os.path.join(align_dir, 'align', 'gtdbtk.ar53.msa.fasta.gz')
         infer_dir = os.path.join(self.dir_tmp, 'infer')
         args = ['python', '-m', 'gtdbtk', 'infer', '--msa_file',
                 msa_file, '--out_dir', infer_dir, '--cpus', self.cpus]
@@ -142,7 +142,7 @@ class TestMain(unittest.TestCase):
         input_tree = os.path.join(infer_dir, 'infer', 'intermediate_results', 'gtdbtk.unrooted.tree')
         rooted_tree = os.path.join(self.dir_tmp, 'root.tree')
         args = ['python', '-m', 'gtdbtk', 'root', '--input_tree',
-                input_tree, '--outgroup_taxon', 'p__Altarchaeota',
+                input_tree, '--outgroup_taxon', 'p__Altiarchaeota',
                 '--output_tree', rooted_tree]
         proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8')
         stdout, stderr = proc.communicate()
@@ -158,7 +158,7 @@ class TestMain(unittest.TestCase):
         # Test infer ranks
         path_infer_tree = os.path.join(self.dir_tmp, 'infer.tree')
         args = ['python', '-m', 'gtdbtk', 'infer_ranks', '--input_tree', decorated_tree,
-                '--ingroup_taxon', 'p__Altarchaeota', '--output_tree', path_infer_tree]
+                '--ingroup_taxon', 'p__Altiarchaeota', '--output_tree', path_infer_tree]
         proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8')
         stdout, stderr = proc.communicate()
         self.assertEqual(proc.returncode, 0)

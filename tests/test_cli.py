@@ -72,10 +72,11 @@ class TestCli(unittest.TestCase):
         self.options.no_gamma = True
 
         self.version = ' unittest'
-        self.optionparser = OptionsParser(self.version)
-        logger_setup(None, "gtdbtk.log", "GTDB-Tk", self.version, True)
         # self.generic_out_path = 'tests/data/results'
         self.generic_out_path = tempfile.mkdtemp(prefix='gtdbtk_tmp_')
+        # as in __main__, the parser gets the output directory (it sets up the stage logger)
+        self.optionparser = OptionsParser(self.version, self.generic_out_path)
+        logger_setup(None, "gtdbtk.log", "GTDB-Tk", self.version, True)
 
     def tearDown(self):
         shutil.rmtree(self.generic_out_path)

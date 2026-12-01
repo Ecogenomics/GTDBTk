@@ -118,11 +118,11 @@ Depending on how you installed GTDB-Tk there are different ways to downgrade Fas
 
 **Manual:**
 
-Simplify download and install the FastANI binary from `here <https://github.com/ParBLiSS/FastANI/releases/tag/v1.32>`_.
+Simply download and install the FastANI binary from `here <https://github.com/ParBLiSS/FastANI/releases/tag/v1.32>`_.
 
 **Conda:**
 
-From GTDB-Tk v2.0.0 the conda environment will automatically have FastANI v1.3 installed. Otherwise run:
+From GTDB-Tk v2.0.0 the conda environment will automatically have FastANI v1.32 installed. Otherwise run:
 
 ``conda install -c bioconda fastani==1.32``
 
