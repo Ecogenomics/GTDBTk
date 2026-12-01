@@ -106,8 +106,8 @@ What were the options ``--mash_db`` and ``--skip_ani_screen``?
 | FastANI was replaced by skani in v2.4.0, and Mash was removed in v2.5.0 (``--mash_db`` is no longer used).
 | Since v2.7.0, the reference data includes a pre-sketched skani database of the GTDB species representatives, so the ANI screen always runs against all representatives and ``--skip_ani_screen`` (and ``--skani_sketch_dir``, added in v2.6.0) have been removed. To also place ANI-assigned genomes in the reference tree, use ``--place_species`` (see above).
 
-Why is FastANI using more threads than allocated?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Why did FastANI use more threads than allocated (GTDB-Tk < 2.4.0)?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If you are using FastANI version 1.33 then you may run into an issue where FastANI will use more threads than you allocate.
 This can be problematic if running GTDB-Tk on a HPC where you have a limited number of threads available.
