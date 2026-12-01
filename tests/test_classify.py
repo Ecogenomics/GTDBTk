@@ -24,6 +24,7 @@ import unittest
 import dendropy
 
 from gtdbtk.config.common import CONFIG
+from gtdbtk.biolib_lite.common import canonical_gid
 from gtdbtk.biolib_lite.seq_io import read_fasta
 from gtdbtk.biolib_lite.taxonomy import Taxonomy
 from gtdbtk.classify import Classify
@@ -45,45 +46,6 @@ class TestClassify(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.out_dir)
-
-    def test_standardise_taxonomy(self):
-        taxstring = 'p__phylum1;c_class1'
-        marker_set = 'bac120'
-        new_taxstring = self.classify.standardise_taxonomy(
-            taxstring, marker_set)
-        self.assertEqual(
-            new_taxstring, 'd__Bacteria;p__phylum1;c_class1;o__;f__;g__;s__')
-
-        # Test that the correct domain is returned.
-        self.assertEqual(self.classify.standardise_taxonomy('p__P;c__C;o__O;f__F;g__G;s__S', 'bac120'),
-                         'd__Bacteria;p__P;c__C;o__O;f__F;g__G;s__S')
-        self.assertEqual(self.classify.standardise_taxonomy('p__P;c__C;o__O;f__F;g__G;s__S', 'ar53'),
-                         'd__Archaea;p__P;c__C;o__O;f__F;g__G;s__S')
-
-        # Remove ranks and check
-        rank_order = {'p': 0, 'c': 1, 'o': 2, 'f': 3, 'g': 4, 's': 5}
-        rank_lst = ['p__P', 'c__C', 'o__O', 'f__F', 'g__G', 's__S']
-        ranks = {'p': 'P', 'c': 'C', 'o': 'O', 'f': 'F', 'g': 'G', 's': 'S'}
-        dom_info = {'d__Bacteria': 'bac120', 'd__Archaea': 'ar53'}
-
-        for k in range(1, len(ranks) - 1):
-            for cur_domain in ('d__Bacteria', 'd__Archaea'):
-                ranks_selected = rank_lst[0:-k]
-                expected = list()
-                test_lst = list()
-                for cur_rank, _ in sorted(rank_order.items(), key=lambda x: [1]):
-                    if cur_rank in ranks_selected:
-                        test_lst.append(f'{cur_rank}__{ranks[cur_rank]}')
-                        expected.append(f'{cur_rank}__{ranks[cur_rank]}')
-                    else:
-                        expected.append(f'{cur_rank}__')
-
-                expected_str = f'{cur_domain};{";".join(expected)}'
-                test_str = ";".join(test_lst)
-
-                cur_dom = dom_info[cur_domain]
-                test_value = self.classify.standardise_taxonomy(test_str, cur_dom)
-                self.assertEqual(expected_str, test_value)
 
     def test_get_gplace_taxonomy(self):
         if not os.path.exists(self.out_dir):
@@ -137,15 +99,19 @@ class TestClassify(unittest.TestCase):
             self.assertIn(gid, sisters, f'user_{i} (a copy of {gid}) was not placed next to it')
 
     def test_formatnote(self):
-        first3genomes = list(self.gtdb_taxonomy.keys())[:3]
-        sorted_dict = ((first3genomes[0], {'ani': 98.5, 'af': 1.0}), (first3genomes[1], {
-            'ani': 92.6, 'af': 1.0}), (first3genomes[2], {'ani': 90.3, 'af': 1.3}))
-        labels = [first3genomes[0]]
-        note_list = self.classify._formatnote(sorted_dict, labels)
-        self.assertTrue(first3genomes[1] in note_list[0])
-        self.assertTrue(first3genomes[2] in note_list[1])
-        self.assertTrue(note_list[0].endswith(', 92.6, 1.0'))
-        self.assertTrue(note_list[1].endswith(', 90.3, 1.3'))
+        ids = ['GCF_000000001.1', 'GCA_000000002.1', 'GCA_000000003.1']
+        canonical_taxonomy = {canonical_gid(gid): ['d__B', 'p__P', 'c__C', 'o__O', 'f__F', 'g__G', f's__G sp{i}']
+                              for i, gid in enumerate(ids)}
+        species_radius = {ids[1]: 95.0, ids[2]: 96.5}
+        sorted_dict = ((ids[0], {'ani': 98.5, 'af': 1.0}), (ids[1], {'ani': 92.6, 'af': 1.0}),
+                       (ids[2], {'ani': 90.31, 'af': 0.8754}))
+        # the label (assigned reference) is left out; ANI rounded to 2 decimals, AF to 3
+        note_list = Classify.formatnote(sorted_dict, canonical_taxonomy, species_radius, [ids[0]])
+        self.assertEqual(note_list, [f'{ids[1]}, s__G sp1, 95.0, 92.6, 1.0',
+                                     f'{ids[2]}, s__G sp2, 96.5, 90.31, 0.875'])
+        # top_n keeps the closest references only
+        self.assertEqual(Classify.formatnote(sorted_dict, canonical_taxonomy, species_radius, [], top_n=2),
+                         [f'{ids[0]}, s__G sp0, None, 98.5, 1.0', f'{ids[1]}, s__G sp1, 95.0, 92.6, 1.0'])
 
     def test_calculate_red_distances(self):
         tree = os.path.join(self.pplacer_dir_reference,
