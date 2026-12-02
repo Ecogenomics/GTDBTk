@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FAQ &mdash; GTDB-Tk 2.8.0 documentation</title>
+  <title>FAQ &mdash; GTDB-Tk 2.9.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/plot_directive.css" />
@@ -16,7 +16,7 @@
     <link rel="canonical" href="https://ecogenomics.github.io/GTDBTk/faq.html" />
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=69ff2ef9"></script>
+      <script src="_static/documentation_options.js?v=182a64a0"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -78,14 +78,14 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#gtdb-tk-faq">GTDB-Tk FAQ</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#gtdb-tk-reaches-the-memory-limit-pplacer-crashes">GTDB-Tk reaches the memory limit / pplacer crashes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#gtdb-tk-reaches-the-memory-limit-during-placement">GTDB-Tk reaches the memory limit during placement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#how-is-gtdb-tk-validating-species-assignments-using-average-nucleotide-identity">How is GTDB-Tk validating species assignments using average nucleotide identity?</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#what-is-place-species">What is <code class="docutils literal notranslate"><span class="pre">--place_species</span></code>?</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#deprecated-faq">Deprecated FAQ</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#what-were-the-options-mash-db-and-skip-ani-screen">What were the options <code class="docutils literal notranslate"><span class="pre">--mash_db</span></code> and <code class="docutils literal notranslate"><span class="pre">--skip_ani_screen</span></code>?</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#why-is-fastani-using-more-threads-than-allocated">Why is FastANI using more threads than allocated?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#why-did-fastani-use-more-threads-than-allocated-gtdb-tk-2-4-0">Why did FastANI use more threads than allocated (GTDB-Tk &lt; 2.4.0)?</a></li>
 </ul>
 </li>
 </ul>
@@ -177,51 +177,20 @@ One solution would be to use (<a class="reference external" href="https://dendro
 </section>
 <section id="gtdb-tk-faq">
 <h2>GTDB-Tk FAQ<a class="headerlink" href="#gtdb-tk-faq" title="Link to this heading"></a></h2>
-<section id="gtdb-tk-reaches-the-memory-limit-pplacer-crashes">
-<span id="faq-pplacer"></span><h3>GTDB-Tk reaches the memory limit / pplacer crashes<a class="headerlink" href="#gtdb-tk-reaches-the-memory-limit-pplacer-crashes" title="Link to this heading"></a></h3>
-<p>The memory pplacer needs grows with the number of pplacer processes: placing genomes in the largest class-level
-tree (R232) needs ~140 GiB with 1 CPU and ~190 GiB with 64 CPUs (187.3 GiB measured). The host may also report
-more memory than is physically in use, due to how <code class="docutils literal notranslate"><span class="pre">pplacer</span></code> is implemented.</p>
-<p>When pplacer runs, it goes through several steps notable detailed below:</p>
-<ol class="arabic">
-<li><p>pplacer requests an uninitialised chunk of memory from the host (say, 150 GB).</p>
-<ul class="simple">
-<li><p>VIRT = 150 GB <code class="docutils literal notranslate"><span class="pre">[virtual</span> <span class="pre">memory</span> <span class="pre">memory,</span> <span class="pre">i.e.</span> <span class="pre">the</span> <span class="pre">amount</span> <span class="pre">of</span> <span class="pre">memory</span> <span class="pre">mapped]</span></code></p></li>
-<li><p>RES ~= 0 GB <code class="docutils literal notranslate"><span class="pre">[amount</span> <span class="pre">of</span> <span class="pre">memory</span> <span class="pre">physically</span> <span class="pre">in</span> <span class="pre">use]</span></code></p></li>
-</ul>
-</li>
-<li><p>pplacer starts caching information to that chunk of memory</p>
-<ul class="simple">
-<li><p>VIRT = 150 GB</p></li>
-<li><p>RES -&gt; 150 GB  (slowly increases to 150 GB as caching information is written)</p></li>
-</ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>If pplacer crashes here, you likely don’t have enough free memory on the server.</p>
-</div>
-</li>
-<li><p>pplacer starts placing genomes into the tree</p>
-<ol class="arabic">
-<li><p>the main pplacer thread forks for each <code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span></code> or <code class="docutils literal notranslate"><span class="pre">--cpus</span></code> (if not specified).</p>
-<ul class="simple">
-<li><p>Unix uses the <a class="reference external" href="https://en.wikipedia.org/wiki/Copy-on-write">copy-on-write</a> method for each child.</p></li>
-</ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This means that a new process will appear using the same amount of memory as the parent (150 GB).
-Due to copy-on-write, the cached tree is shared and is not copied for each process, so the host will report
-pplacer using a total of <code class="docutils literal notranslate"><span class="pre">PARENT_MEMORY</span> <span class="pre">*</span> <span class="pre">(N_CHILDREN</span> <span class="pre">+</span> <span class="pre">1)</span></code> GB, much more than is physically in use.</p>
-</div>
-</li>
-<li><p>each worker reads the shared cache, and uses some memory of its own while placing genomes
-(about 0.75 GiB per additional process with the largest class-level tree in R232), then exits once the
-queue of query genomes is depleted.</p></li>
-</ol>
-</li>
-</ol>
-<p>For example, running GTDB-Tk on the bacterial tree with 1 CPU requires ~140 GiB of physical memory, but the host
-will report ~280 GiB of memory in use. With 64 CPUs, it requires ~190 GiB of physical memory.</p>
-<p>If memory is short, use fewer pplacer processes (e.g. <code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span> <span class="pre">1</span></code>); the <code class="docutils literal notranslate"><span class="pre">--scratch_dir</span></code> parameter may also help.</p>
+<section id="gtdb-tk-reaches-the-memory-limit-during-placement">
+<span id="faq-memory"></span><h3>GTDB-Tk reaches the memory limit during placement<a class="headerlink" href="#gtdb-tk-reaches-the-memory-limit-during-placement" title="Link to this heading"></a></h3>
+<p>Placing genomes in the reference tree with gPlace is the step that needs the most memory. By default
+gPlace places untiled: it holds the likelihood vectors of the whole reference tree in memory, which is
+the fastest way to place but needs about 300 GB for the bacterial tree, more than GTDB-Tk 2.8
+needed (~140 GB). gPlace warns in the GTDB-Tk log when its
+estimated peak memory is above the memory available to it (the machine’s memory, or a SLURM or cgroup limit).</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> to set the memory gPlace may use, for example <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span> <span class="pre">64G</span></code>
+(<code class="docutils literal notranslate"><span class="pre">K</span></code>, <code class="docutils literal notranslate"><span class="pre">M</span></code>, <code class="docutils literal notranslate"><span class="pre">G</span></code> and <code class="docutils literal notranslate"><span class="pre">T</span></code> are binary units, as in SLURM; a plain number is GiB). If placement does
+not fit within that limit, gPlace places the tree tile by tile: the results are identical, the run is
+slower. Leave some memory for the rest of GTDB-Tk, e.g. set it a few GB below your job’s memory request.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--scratch_dir</span></code> from earlier versions has no effect with gPlace, and <code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span></code> is read as
+<code class="docutils literal notranslate"><span class="pre">--gplace_cpus</span></code>; both will be removed in the next release.</p>
+<p>See the <a class="reference external" href="https://cmc-aau.github.io/gPlace/advanced/memory.html">gPlace documentation</a> for details.</p>
 </section>
 <section id="how-is-gtdb-tk-validating-species-assignments-using-average-nucleotide-identity">
 <h3>How is GTDB-Tk validating species assignments using average nucleotide identity?<a class="headerlink" href="#how-is-gtdb-tk-validating-species-assignments-using-average-nucleotide-identity" title="Link to this heading"></a></h3>
@@ -239,7 +208,7 @@ The species-specific ANI circumscription radii are available from the <a class="
 <p>By default, genomes assigned to a species by the ANI screen are not placed in the reference tree (classification
 method <code class="docutils literal notranslate"><span class="pre">ani_screen</span></code>). With <code class="docutils literal notranslate"><span class="pre">--place_species</span></code>, they are also placed: the species assignment still comes from ANI,
 but the placement columns of the summary file are filled in and the <code class="docutils literal notranslate"><span class="pre">note</span></code> column reports whether placement and ANI
-agree. This increases run time and pplacer memory use. <code class="docutils literal notranslate"><span class="pre">--place_species</span></code> does not disable the ANI screen.</p>
+agree. This increases run time and placement memory use. <code class="docutils literal notranslate"><span class="pre">--place_species</span></code> does not disable the ANI screen.</p>
 </section>
 </section>
 <section id="deprecated-faq">
@@ -254,16 +223,16 @@ agree. This increases run time and pplacer memory use. <code class="docutils lit
 <div class="line">Since v2.7.0, the reference data includes a pre-sketched skani database of the GTDB species representatives, so the ANI screen always runs against all representatives and <code class="docutils literal notranslate"><span class="pre">--skip_ani_screen</span></code> (and <code class="docutils literal notranslate"><span class="pre">--skani_sketch_dir</span></code>, added in v2.6.0) have been removed. To also place ANI-assigned genomes in the reference tree, use <code class="docutils literal notranslate"><span class="pre">--place_species</span></code> (see above).</div>
 </div>
 </section>
-<section id="why-is-fastani-using-more-threads-than-allocated">
-<h3>Why is FastANI using more threads than allocated?<a class="headerlink" href="#why-is-fastani-using-more-threads-than-allocated" title="Link to this heading"></a></h3>
+<section id="why-did-fastani-use-more-threads-than-allocated-gtdb-tk-2-4-0">
+<h3>Why did FastANI use more threads than allocated (GTDB-Tk &lt; 2.4.0)?<a class="headerlink" href="#why-did-fastani-use-more-threads-than-allocated-gtdb-tk-2-4-0" title="Link to this heading"></a></h3>
 <p>If you are using FastANI version 1.33 then you may run into an issue where FastANI will use more threads than you allocate.
 This can be problematic if running GTDB-Tk on a HPC where you have a limited number of threads available.</p>
 <p>This issue has been <a class="reference external" href="https://github.com/ParBLiSS/FastANI/issues/101">reported to the FastANI developers (#101)</a>.</p>
 <p>Depending on how you installed GTDB-Tk there are different ways to downgrade FastANI to version 1.32.</p>
 <p><strong>Manual:</strong></p>
-<p>Simplify download and install the FastANI binary from <a class="reference external" href="https://github.com/ParBLiSS/FastANI/releases/tag/v1.32">here</a>.</p>
+<p>Simply download and install the FastANI binary from <a class="reference external" href="https://github.com/ParBLiSS/FastANI/releases/tag/v1.32">here</a>.</p>
 <p><strong>Conda:</strong></p>
-<p>From GTDB-Tk v2.0.0 the conda environment will automatically have FastANI v1.3 installed. Otherwise run:</p>
+<p>From GTDB-Tk v2.0.0 the conda environment will automatically have FastANI v1.32 installed. Otherwise run:</p>
 <p><code class="docutils literal notranslate"><span class="pre">conda</span> <span class="pre">install</span> <span class="pre">-c</span> <span class="pre">bioconda</span> <span class="pre">fastani==1.32</span></code></p>
 <p><strong>Docker:</strong></p>
 <p>From GTDB-Tk v2.2.2 the Docker container will automatically have FastANI v1.32 installed. Otherwise, manually

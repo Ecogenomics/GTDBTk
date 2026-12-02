@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Installing GTDB-Tk &mdash; GTDB-Tk 2.8.0 documentation</title>
+  <title>Installing GTDB-Tk &mdash; GTDB-Tk 2.9.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -16,7 +16,7 @@
     <link rel="canonical" href="https://ecogenomics.github.io/GTDBTk/installing/index.html" />
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=69ff2ef9"></script>
+      <script src="../_static/documentation_options.js?v=182a64a0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -154,27 +154,39 @@ If you are unsure which one to choose, Bioconda is generally the easiest.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Archaea</p></td>
+<td><p>~16 GB</p></td>
 <td><p>~100 GB</p></td>
-<td><p>~100 GB</p></td>
-<td><p>~90 minutes / 1,000 genomes &#64; 64 CPUs</p></td>
+<td><p>~45 minutes / 1,000 genomes &#64; 64 CPUs</p></td>
 </tr>
 <tr class="row-odd"><td><p>Bacteria</p></td>
-<td><p>~140 GiB &#64; 1 CPU; ~190 GiB &#64; 64 CPUs (950 GB when using –full_tree)</p></td>
+<td><p>~320 GB, or the limit set with <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. 64 GB)</p></td>
 <td><p>~100 GB</p></td>
-<td><p>~90 minutes / 1,000 genomes &#64; 64 CPUs</p></td>
+<td><p>~45 minutes / 1,000 genomes &#64; 64 CPUs</p></td>
+</tr>
+<tr class="row-even"><td><p>ANI screen (skani), all genomes</p></td>
+<td><p>~15 GB up to 50 genomes; ~40-50 GB above 50 genomes</p></td>
+<td><p>included above</p></td>
+<td><p>included above</p></td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Peak memory increases with the number of pplacer processes (<code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span></code>, or <code class="docutils literal notranslate"><span class="pre">--cpus</span></code> if not set):
-placing genomes in the largest class-level tree (R232) needs ~140 GiB with 1 CPU and ~190 GiB with 64 CPUs.
-The exact peak depends a little on what each process is doing. See <a class="reference internal" href="../faq.html#faq-pplacer"><span class="std std-ref">GTDB-Tk reaches the memory limit / pplacer crashes</span></a> for more information.</p>
+<p>Placement with gPlace is the step that needs the most memory. By default gPlace places untiled:
+it holds the whole reference tree in memory, which is fastest but needs more memory than GTDB-Tk 2.8
+(~300 GB for the bacterial tree on R232, against ~140 GB with 2.8’s divide-and-conquer approach;
+archaea need ~16 GB). With <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">64G</span></code>) it places the tree tile by tile
+within that limit, with identical results; e.g. <code class="docutils literal notranslate"><span class="pre">50G</span></code> placed bacteria in 8 tiles with a ~45 GB
+peak, taking about 1.5× longer than untiled.
+See <a class="reference internal" href="../faq.html#faq-memory"><span class="std std-ref">GTDB-Tk reaches the memory limit during placement</span></a> for more information.</p>
+<p>The ANI screen runs before placement and can need more memory than archaeal placement, or than bacterial
+placement limited with <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code>: above 50 genomes, skani builds an index of all reference markers
+(~40-50 GB on R232, measured with 16 CPUs). Plan for the larger of the ANI screen and placement.</p>
 </div>
 </section>
 <section id="python-libraries">
 <h2>Python libraries<a class="headerlink" href="#python-libraries" title="Link to this heading"></a></h2>
-<p>GTDB-Tk is designed for Python &gt;=3.7 and requires the following libraries, which will be automatically installed:</p>
+<p>GTDB-Tk requires Python &gt;= 3.12 (tested on 3.12 and 3.13). The following libraries are installed automatically:</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 10.0%" />
@@ -189,16 +201,20 @@ The exact peak depends a little on what each process is doing. See <a class="ref
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference external" href="https://dendropy.org/">DendroPy</a></p></td>
-<td><p>&gt;= 4.1.0</p></td>
+<td><p>&gt;= 4.5.0, &lt; 5</p></td>
 <td><p>Sukumaran, J. and Mark T. Holder. 2010. DendroPy: A Python library for phylogenetic computing. Bioinformatics 26: 1569-1571.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://numpy.org/">NumPy</a></p></td>
-<td><p>&gt;= 1.9.0</p></td>
-<td><p>Harris, C.R., Millman, K.J., van der Walt, S.J. et al. Array programming with NumPy. Nature 585, 357–362 (2020). DOI: <a class="reference external" href="https://doi.org/10.1038/s41586-020-2649-2">0.1038/s41586-020-2649-2</a></p></td>
+<td><p>&gt;= 1.23.0</p></td>
+<td><p>Harris, C.R., Millman, K.J., van der Walt, S.J. et al. Array programming with NumPy. Nature 585, 357–362 (2020). DOI: <a class="reference external" href="https://doi.org/10.1038/s41586-020-2649-2">10.1038/s41586-020-2649-2</a></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/tqdm/tqdm">tqdm</a></p></td>
 <td><p>&gt;= 4.35.0</p></td>
 <td><p>DOI: <a class="reference external" href="https://doi.org/10.5281/zenodo.595120">10.5281/zenodo.595120</a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/cmc-aau/gPlace">gPlace</a> (<code class="docutils literal notranslate"><span class="pre">gtdb-gplace</span></code>)</p></td>
+<td><p>&gt;= 0.1.1</p></td>
+<td><p>Provides the <code class="docutils literal notranslate"><span class="pre">gplace</span></code> command used to place genomes in the reference tree. gPlace reproduces pplacer’s placements; please cite pplacer: Matsen FA, et al. 2010. <a class="reference external" href="https://www.ncbi.nlm.nih.gov/pubmed/21034504">pplacer: linear time maximum-likelihood and Bayesian phylogenetic placement of sequences onto a fixed reference tree</a>. <em>BMC Bioinformatics</em>, 11:538.</p></td>
 </tr>
 </tbody>
 </table>
@@ -232,15 +248,11 @@ The exact peak depends a little on what each process is doing. See <a class="ref
 <td><p>&gt;= 3.1b2</p></td>
 <td><p>Eddy SR. 2011. <a class="reference external" href="https://www.ncbi.nlm.nih.gov/pubmed/22039361">Accelerated profile HMM searches</a>. <em>PLOS Comp. Biol.</em>, 7:e1002195.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="http://matsen.fhcrc.org/pplacer/">pplacer</a></p></td>
-<td><p>&gt;= 1.1</p></td>
-<td><p>Matsen FA, et al. 2010. <a class="reference external" href="https://www.ncbi.nlm.nih.gov/pubmed/21034504">pplacer: linear time maximum-likelihood and Bayesian phylogenetic placement of sequences onto a fixed reference tree</a>. <em>BMC Bioinformatics</em>, 11:538.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/bluenote-1577/skani/">skani</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/bluenote-1577/skani/">skani</a></p></td>
 <td><p>&gt;= 0.2.1</p></td>
 <td><p>Shaw J. and Yu Y.W. 2023. <a class="reference external" href="https://www.nature.com/articles/s41592-023-02018-3">Fast and robust metagenomic sequence comparison through sparse chaining with skani</a>. <em>Nature Methods</em>, 20, pages1661–1665 (2023).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="http://www.microbesonline.org/fasttree/">FastTree</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="http://www.microbesonline.org/fasttree/">FastTree</a></p></td>
 <td><p>&gt;= 2.1.9</p></td>
 <td><p>Price MN, et al. 2010. <a class="reference external" href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2835736/">FastTree 2 - Approximately Maximum-Likelihood Trees for Large Alignments</a>. <em>PLoS One</em>, 5, e9490.</p></td>
 </tr>

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Announcements &mdash; GTDB-Tk 2.8.0 documentation</title>
+  <title>Announcements &mdash; GTDB-Tk 2.9.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/plot_directive.css" />
@@ -16,7 +16,7 @@
     <link rel="canonical" href="https://ecogenomics.github.io/GTDBTk/announcements.html" />
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=69ff2ef9"></script>
+      <script src="_static/documentation_options.js?v=182a64a0"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -69,6 +69,7 @@
               <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Announcements</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#gtdb-tk-2-9-0-available">GTDB-Tk 2.9.0 available</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#gtdb-tk-2-8-0-available">GTDB-Tk 2.8.0 available</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#gtdb-tk-2-7-2-available">GTDB-Tk 2.7.2 available</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#gtdb-tk-2-7-1-available">GTDB-Tk 2.7.1 available</a></li>
@@ -135,6 +136,17 @@
              
   <section id="announcements">
 <h1>Announcements<a class="headerlink" href="#announcements" title="Link to this heading"></a></h1>
+<section id="gtdb-tk-2-9-0-available">
+<h2>GTDB-Tk 2.9.0 available<a class="headerlink" href="#gtdb-tk-2-9-0-available" title="Link to this heading"></a></h2>
+<p><em>December 2, 2026</em></p>
+<ul class="simple">
+<li><p>GTDB-Tk version <code class="docutils literal notranslate"><span class="pre">2.9.0</span></code> is now available. No new reference data is required (R232).</p></li>
+<li><p>Genomes are placed with <a class="reference external" href="https://github.com/cmc-aau/gPlace">gPlace</a> instead of pplacer. Bacterial genomes are placed in the full bacterial tree (divide-and-conquer is removed), so some bacterial classifications can differ from 2.8.x.</p></li>
+<li><p>By default gPlace needs ~300 GB of memory for bacteria; use <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">64G</span></code>) on smaller machines.</p></li>
+<li><p>GTDB-Tk now requires Python &gt;= 3.12. <code class="docutils literal notranslate"><span class="pre">--full_tree</span></code>, <code class="docutils literal notranslate"><span class="pre">--scratch_dir</span></code> and <code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span></code> are deprecated, and <code class="docutils literal notranslate"><span class="pre">pplacer_taxonomy</span></code> is renamed <code class="docutils literal notranslate"><span class="pre">placement_taxonomy</span></code> in <code class="docutils literal notranslate"><span class="pre">summary.tsv</span></code>.</p></li>
+<li><p>Fixes hangs on macOS (<a class="reference external" href="https://github.com/Ecogenomics/GTDBTk/pull/723">#723</a>) and missing columns in <code class="docutils literal notranslate"><span class="pre">ani_closest.tsv</span></code> (<a class="reference external" href="https://github.com/Ecogenomics/GTDBTk/pull/735">#735</a>).</p></li>
+</ul>
+</section>
 <section id="gtdb-tk-2-8-0-available">
 <h2>GTDB-Tk 2.8.0 available<a class="headerlink" href="#gtdb-tk-2-8-0-available" title="Link to this heading"></a></h2>
 <p><em>October 13, 2026</em></p>

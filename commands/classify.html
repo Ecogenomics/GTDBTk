@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>classify &mdash; GTDB-Tk 2.8.0 documentation</title>
+  <title>classify &mdash; GTDB-Tk 2.9.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -16,7 +16,7 @@
     <link rel="canonical" href="https://ecogenomics.github.io/GTDBTk/commands/classify.html" />
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=69ff2ef9"></script>
+      <script src="../_static/documentation_options.js?v=182a64a0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -155,7 +155,7 @@ using the output of the <a class="reference internal" href="align.html#commands-
 of a representative when the alignment fraction (AF) is ≥ <code class="docutils literal notranslate"><span class="pre">--min_af</span></code> (default: 0.5) and the ANI is within that
 representative’s species-specific ANI circumscription radius. These genomes are reported with the classification
 method <code class="docutils literal notranslate"><span class="pre">ani_screen</span></code> and are not placed in the reference tree, unless <code class="docutils literal notranslate"><span class="pre">--place_species</span></code> is used.</p></li>
-<li><p>All other genomes are placed in the reference tree with pplacer and classified from their placement and relative
+<li><p>All other genomes are placed in the reference tree with gPlace and classified from their placement and relative
 evolutionary divergence (RED).</p></li>
 <li><p>Unlike <code class="docutils literal notranslate"><span class="pre">classify_wf</span></code>, <code class="docutils literal notranslate"><span class="pre">classify</span></code> does not write an <code class="docutils literal notranslate"><span class="pre">ani_screen</span></code> folder: ANI results are only reported in the
 <a class="reference internal" href="../files/summary.tsv.html#files-summary-tsv"><span class="std std-ref">summary file</span></a>.</p></li>
@@ -165,8 +165,8 @@ evolutionary divergence (RED).</p></li>
 <div class="highlight-default notranslate" id="gtdbtk-classify"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">gtdbtk</span> <span class="n">classify</span> <span class="p">(</span><span class="o">--</span><span class="n">genome_dir</span> <span class="n">GENOME_DIR</span> <span class="o">|</span> <span class="o">--</span><span class="n">batchfile</span> <span class="n">BATCHFILE</span><span class="p">)</span>
                        <span class="o">--</span><span class="n">align_dir</span> <span class="n">ALIGN_DIR</span> <span class="o">--</span><span class="n">out_dir</span> <span class="n">OUT_DIR</span>
                        <span class="p">[</span><span class="o">--</span><span class="n">place_species</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">x</span> <span class="n">EXTENSION</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">prefix</span> <span class="n">PREFIX</span><span class="p">]</span>
-                       <span class="p">[</span><span class="o">--</span><span class="n">cpus</span> <span class="n">CPUS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">pplacer_cpus</span> <span class="n">PPLACER_CPUS</span><span class="p">]</span>
-                       <span class="p">[</span><span class="o">--</span><span class="n">scratch_dir</span> <span class="n">SCRATCH_DIR</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">genes</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">f</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">cpus</span> <span class="n">CPUS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">gplace_cpus</span> <span class="n">GPLACE_CPUS</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">gplace_max_memory</span> <span class="n">GPLACE_MAX_MEMORY</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">genes</span><span class="p">]</span>
                        <span class="p">[</span><span class="o">--</span><span class="n">min_af</span> <span class="n">MIN_AF</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">tmpdir</span> <span class="n">TMPDIR</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">debug</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span>
 </pre></div>
 </div>
@@ -196,7 +196,7 @@ evolutionary divergence (RED).</p></li>
 <span id="gtdbtk.cli-get_main_parser-optional-skani-arguments"></span><h3>optional skani arguments<a class="headerlink" href="#gtdbtk-classify-optional-skani-arguments" title="Link to this heading"></a></h3>
 <dl class="option-list">
 <dt><kbd>--place_species</kbd></dt>
-<dd><p>place species in pplacer trees even if they are classified with skani.</p>
+<dd><p>place species in gplace trees even if they are classified with skani.</p>
 </dd>
 </dl>
 </section>
@@ -215,17 +215,14 @@ evolutionary divergence (RED).</p></li>
 <dd><p>number of CPUs to use</p>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">1</span></code></p>
 </dd>
-<dt><kbd>--pplacer_cpus</kbd></dt>
-<dd><p>number of CPUs to use during pplacer placement</p>
+<dt><kbd>--gplace_cpus</kbd></dt>
+<dd><p>number of CPUs to use during gplace placement</p>
 </dd>
-<dt><kbd>--scratch_dir</kbd></dt>
-<dd><p>reduce pplacer memory usage by writing to disk (slower).</p>
+<dt><kbd>--gplace_max_memory</kbd></dt>
+<dd><p>memory gplace may use, e.g. 64G or 500M (a plain number is GiB); if the placement does not fit, gplace places the tree tile by tile</p>
 </dd>
 <dt><kbd>--genes</kbd></dt>
 <dd><p>indicates input files contain predicted proteins as amino acids (skip gene calling).Warning: This flag will skip the ANI comparison steps (ANI screen and classification).</p>
-</dd>
-<dt><kbd>-f, --full_tree</kbd></dt>
-<dd><p>use the unsplit bacterial tree for the classify step; this is the original GTDB-Tk approach (version &lt; 2) and requires more than 950 GB of RAM to load the reference tree</p>
 </dd>
 <dt><kbd>--min_af</kbd></dt>
 <dd><p>minimum alignment fraction to assign genome to a species cluster</p>
@@ -247,32 +244,16 @@ evolutionary divergence (RED).</p></li>
 <li><dl class="simple">
 <dt>classify</dt><dd><ul>
 <li><p><a class="reference internal" href="../files/summary.tsv.html#files-summary-tsv"><span class="std std-ref">[prefix].[domain].summary.tsv</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classify.tree.html#files-classify-tree"><span class="std std-ref">[prefix].ar53.classify.tree</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classify.tree.html#files-classify-tree"><span class="std std-ref">[prefix].backbone.bac120.classify.tree</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classify.tree.html#files-classify-tree"><span class="std std-ref">[prefix].bac120.classify.tree.[index].tree</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classify.tree.html#files-classify-tree"><span class="std std-ref">[prefix].bac120.classify.tree</span></a> (<code class="docutils literal notranslate"><span class="pre">--full_tree</span></code> only)</p></li>
-<li><p><a class="reference internal" href="../files/tree.mapping.tsv.html#files-tree-mapping-tsv"><span class="std std-ref">[prefix].bac120.tree.mapping.tsv</span></a></p></li>
-<li><p>[prefix].[domain].disappearing_genomes.tsv (only written if pplacer did not place some genomes)</p></li>
+<li><p><a class="reference internal" href="../files/classify.tree.html#files-classify-tree"><span class="std std-ref">[prefix].[domain].classify.tree</span></a></p></li>
 <li><dl class="simple">
 <dt>intermediate_results</dt><dd><ul>
-<li><p><a class="reference internal" href="../files/classification_pplacer.tsv.html#files-classification-pplacer-tsv"><span class="std std-ref">[prefix].ar53.classification_pplacer.tsv</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classification_pplacer.tsv.html#files-classification-pplacer-tsv"><span class="std std-ref">[prefix].bac120.backbone.classification_pplacer.tsv</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classification_pplacer.tsv.html#files-classification-pplacer-tsv"><span class="std std-ref">[prefix].bac120.class_level.classification_pplacer_tree_[index].tsv</span></a></p></li>
-<li><p><a class="reference internal" href="../files/classification_pplacer.tsv.html#files-classification-pplacer-tsv"><span class="std std-ref">[prefix].bac120.classification_pplacer.tsv</span></a> (<code class="docutils literal notranslate"><span class="pre">--full_tree</span></code> only)</p></li>
-<li><p><a class="reference internal" href="../files/user_msa.fasta.html#files-user-msa-fasta"><span class="std std-ref">[prefix].[domain].prescreened.msa.fasta</span></a></p></li>
+<li><p><a class="reference internal" href="../files/classification_gplace.tsv.html#files-classification-gplace-tsv"><span class="std std-ref">[prefix].[domain].classification_gplace.tsv</span></a></p></li>
+<li><p><a class="reference internal" href="../files/msa.fasta.html#files-msa-fasta"><span class="std std-ref">[prefix].[domain].prescreened.msa.fasta</span></a></p></li>
 <li><p><a class="reference internal" href="../files/red_dictionary.tsv.html#files-red-dictionary-tsv"><span class="std std-ref">[prefix].[domain].red_dictionary.tsv</span></a></p></li>
 <li><dl class="simple">
-<dt>pplacer</dt><dd><ul>
-<li><p><a class="reference internal" href="../files/pplacer.domain.json.html#files-pplacer-domain-json"><span class="std std-ref">pplacer.ar53.json</span></a></p></li>
-<li><p><a class="reference internal" href="../files/pplacer.domain.out.html#files-pplacer-domain-out"><span class="std std-ref">pplacer.ar53.out</span></a></p></li>
-<li><p><a class="reference internal" href="../files/pplacer.domain.json.html#files-pplacer-domain-json"><span class="std std-ref">pplacer.backbone.bac120.json</span></a></p></li>
-<li><p><a class="reference internal" href="../files/pplacer.domain.out.html#files-pplacer-domain-out"><span class="std std-ref">pplacer.backbone.bac120.out</span></a></p></li>
-<li><p><a class="reference internal" href="../files/pplacer.domain.json.html#files-pplacer-domain-json"><span class="std std-ref">pplacer.bac120.json</span></a> and <a class="reference internal" href="../files/pplacer.domain.out.html#files-pplacer-domain-out"><span class="std std-ref">pplacer.bac120.out</span></a> (<code class="docutils literal notranslate"><span class="pre">--full_tree</span></code> only)</p></li>
-<li><dl class="simple">
-<dt>tree_[index]</dt><dd><ul>
-<li><p><a class="reference internal" href="../files/user_msa.fasta.html#files-user-msa-fasta"><span class="std std-ref">user_msa_file.fasta</span></a></p></li>
-<li><p><a class="reference internal" href="../files/pplacer.domain.json.html#files-pplacer-domain-json"><span class="std std-ref">pplacer.class_level.bac120.json</span></a></p></li>
-<li><p><a class="reference internal" href="../files/pplacer.domain.out.html#files-pplacer-domain-out"><span class="std std-ref">pplacer.class_level.bac120.out</span></a></p></li>
+<dt>gplace</dt><dd><ul>
+<li><p><a class="reference internal" href="../files/gplace.domain.json.html#files-gplace-domain-json"><span class="std std-ref">gplace.[domain].json</span></a></p></li>
+<li><p><a class="reference internal" href="../files/gplace.domain.out.html#files-gplace-domain-out"><span class="std std-ref">gplace.[domain].out</span></a></p></li>
 </ul>
 </dd>
 </dl>
@@ -285,10 +266,8 @@ evolutionary divergence (RED).</p></li>
 </dd>
 </dl>
 </li>
-</ul>
-</dd>
-</dl>
-</li>
+<li><p>ani_screen</p></li>
+<li><p><a class="reference internal" href="../files/summary.tsv.html#files-summary-tsv"><span class="std std-ref">[prefix].[domain].summary.tsv</span></a></p></li>
 <li><p><a class="reference internal" href="../files/gtdbtk.log.html#files-gtdbtk-log"><span class="std std-ref">gtdbtk.log</span></a></p></li>
 <li><p><a class="reference internal" href="../files/gtdbtk.json.html#files-gtdbtk-json"><span class="std std-ref">gtdbtk.json</span></a></p></li>
 <li><p><a class="reference internal" href="../files/gtdbtk.warnings.log.html#files-gtdbtk-warnings-log"><span class="std std-ref">gtdbtk.warnings.log</span></a></p></li>
@@ -314,24 +293,16 @@ evolutionary divergence (RED).</p></li>
 [2025-08-05 17:42:22] INFO: Running comparisons
 [2025-08-05 17:42:51] INFO: Comparisons finished, capturing results.
 [2025-08-05 17:44:45] INFO: 0 genome(s) have been classified using the ANI pre-screening step.
-[2025-08-05 17:44:45] TASK: Placing 3 bacterial genomes into backbone reference tree with pplacer using 50 CPUs (be patient).
-[2025-08-05 17:44:45] INFO: pplacer version: v1.1.alpha19-0-g807f6f3
+[2025-08-05 17:44:45] TASK: Placing 3 bacterial genomes into reference tree with gplace using 50 CPUs (be patient).
+[2025-08-05 17:44:45] INFO: gplace version: 0.1.1
 [2025-08-05 17:48:20] INFO: Calculating RED values based on reference tree.
-[2025-08-05 17:48:21] INFO: 3 out of 3 have an class assignments. Those genomes will be reclassified.
-[2025-08-05 17:48:21] TASK: Placing 2 bacterial genomes into class-level reference tree 7 (1/2) with pplacer using 50 CPUs (be patient).
-[2025-08-05 18:00:49] INFO: Calculating RED values based on reference tree.
-[2025-08-05 18:00:54] TASK: Traversing tree to determine classification method.
-[2025-08-05 18:00:54] INFO: Completed 2 genomes in 0.00 seconds (6,043.67 genomes/second).
-[2025-08-05 18:00:54] TASK: Calculating average nucleotide identity using skani (v0.2.1).
-[2025-08-05 18:00:55] INFO: Completed 13 comparisons in 1.18 seconds (11.02 comparisons/second).
-[2025-08-05 18:00:55] INFO: 0 genome(s) have been classified using skani and pplacer.
-[2025-08-05 18:00:56] TASK: Placing 1 bacterial genomes into class-level reference tree 2 (2/2) with pplacer using 50 CPUs (be patient).
-[2025-08-05 18:12:59] INFO: Calculating RED values based on reference tree.
-[2025-08-05 18:13:05] TASK: Traversing tree to determine classification method.
-[2025-08-05 18:13:05] INFO: Completed 1 genome in 0.00 seconds (1,681.08 genomes/second).
-[2025-08-05 18:13:05] INFO: 0 genome(s) have been classified using skani and pplacer.
-[2025-08-05 18:13:05] INFO: Note that Tk classification mode is insufficient for publication of new taxonomic designations. New designations should be based on one or more de novo trees, an example of which can be produced by Tk in de novo mode.
-[2025-08-05 18:13:05] INFO: Done.
+[2025-08-05 17:48:26] TASK: Traversing tree to determine classification method.
+[2025-08-05 17:48:26] INFO: Completed 3 genomes in 0.00 seconds (6,043.67 genomes/second).
+[2025-08-05 17:48:26] TASK: Calculating average nucleotide identity using skani (v0.2.1).
+[2025-08-05 17:48:27] INFO: Completed 13 comparisons in 1.18 seconds (11.02 comparisons/second).
+[2025-08-05 17:48:27] INFO: 0 genome(s) have been classified using skani and gplace.
+[2025-08-05 17:48:27] INFO: Note that Tk classification mode is insufficient for publication of new taxonomic designations. New designations should be based on one or more de novo trees, an example of which can be produced by Tk in de novo mode.
+[2025-08-05 17:48:27] INFO: Done.
 </pre></div>
 </div>
 </section>

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>classify_wf &mdash; GTDB-Tk 2.8.0 documentation</title>
+  <title>classify_wf &mdash; GTDB-Tk 2.9.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -16,7 +16,7 @@
     <link rel="canonical" href="https://ecogenomics.github.io/GTDBTk/commands/classify_wf.html" />
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=69ff2ef9"></script>
+      <script src="../_static/documentation_options.js?v=182a64a0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -176,7 +176,8 @@ and uses HMM models and the <a class="reference external" href="http://hmmer.org
 sequence alignments (MSA) are obtained by aligning marker genes to their respective HMM model.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">align</span></code> step concatenates the aligned marker genes and filters the concatenated MSA with a canonical mask
 (approximately 5,000 amino acids for bacteria and 10,000 for archaea).</p>
-<p>Finally, the <code class="docutils literal notranslate"><span class="pre">classify</span></code> step uses <a class="reference external" href="http://matsen.fhcrc.org/pplacer/">pplacer</a> to find the maximum-likelihood
+<p>Finally, the <code class="docutils literal notranslate"><span class="pre">classify</span></code> step uses <a class="reference external" href="https://github.com/cmc-aau/gPlace">gPlace</a>, which gives the same placements as
+<a class="reference external" href="http://matsen.fhcrc.org/pplacer/">pplacer</a> with far less memory, to find the maximum-likelihood
 placement of each genome in the GTDB-Tk reference tree. GTDB-Tk classifies each genome based on its placement in the reference tree,
 its relative evolutionary divergence, and/or average nucleotide identity (ANI) to reference genomes.</p>
 <p>Results can be impacted by a lack of marker genes or contamination. We have validated GTDB-Tk on genomes
@@ -204,14 +205,14 @@ for gene calling (<code class="docutils literal notranslate"><span class="pre">4
 <p>The workflow supports several optional flags, including:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">--cpus</span></code>: maximum number of CPUs to use.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span></code>: number of CPUs used by pplacer (pplacer memory use grows with the number of CPUs).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--gplace_cpus</span></code>: number of CPUs used by gPlace (default: <code class="docutils literal notranslate"><span class="pre">--cpus</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code>: memory gPlace may use, e.g. <code class="docutils literal notranslate"><span class="pre">64G</span></code>. If placement does not fit, gPlace places the tree
+tile by tile, with identical results (see <a class="reference internal" href="../faq.html#faq-memory"><span class="std std-ref">GTDB-Tk reaches the memory limit during placement</span></a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--min_perc_aa</span></code>: exclude genomes that do not have at least this percentage of amino acids in the MSA
 (default: 10).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--min_af</span></code>: minimum alignment fraction to assign a genome to a species cluster (default: 0.5).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--place_species</span></code>: also place genomes classified by the ANI screen in the reference tree.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--genes</span></code>: input files contain predicted proteins (amino acids); gene calling and the ANI screen are skipped.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">--full_tree</span></code>: use the unsplit bacterial reference tree (requires much more memory).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">--scratch_dir</span></code>: reduce pplacer memory use by writing to disk (slower).</p></li>
 </ul>
 <p>The taxonomic classification of each bacterial and archaeal genome is contained in the
 <a class="reference internal" href="../files/summary.tsv.html#files-summary-tsv"><span class="std std-ref">[prefix].[domain].summary.tsv</span></a>  output files.</p>
@@ -220,11 +221,10 @@ for gene calling (<code class="docutils literal notranslate"><span class="pre">4
 <section id="arguments">
 <h2>Arguments<a class="headerlink" href="#arguments" title="Link to this heading"></a></h2>
 <div class="highlight-default notranslate" id="gtdbtk-classify_wf"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">gtdbtk</span> <span class="n">classify_wf</span> <span class="p">(</span><span class="o">--</span><span class="n">genome_dir</span> <span class="n">GENOME_DIR</span> <span class="o">|</span> <span class="o">--</span><span class="n">batchfile</span> <span class="n">BATCHFILE</span><span class="p">)</span>
-                          <span class="o">--</span><span class="n">out_dir</span> <span class="n">OUT_DIR</span> <span class="p">[</span><span class="o">--</span><span class="n">place_species</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">f</span><span class="p">]</span>
-                          <span class="p">[</span><span class="o">-</span><span class="n">x</span> <span class="n">EXTENSION</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">min_perc_aa</span> <span class="n">MIN_PERC_AA</span><span class="p">]</span>
-                          <span class="p">[</span><span class="o">--</span><span class="n">prefix</span> <span class="n">PREFIX</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">genes</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">cpus</span> <span class="n">CPUS</span><span class="p">]</span>
-                          <span class="p">[</span><span class="o">--</span><span class="n">pplacer_cpus</span> <span class="n">PPLACER_CPUS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">force</span><span class="p">]</span>
-                          <span class="p">[</span><span class="o">--</span><span class="n">scratch_dir</span> <span class="n">SCRATCH_DIR</span><span class="p">]</span>
+                          <span class="o">--</span><span class="n">out_dir</span> <span class="n">OUT_DIR</span> <span class="p">[</span><span class="o">--</span><span class="n">place_species</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">x</span> <span class="n">EXTENSION</span><span class="p">]</span>
+                          <span class="p">[</span><span class="o">--</span><span class="n">min_perc_aa</span> <span class="n">MIN_PERC_AA</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">prefix</span> <span class="n">PREFIX</span><span class="p">]</span>
+                          <span class="p">[</span><span class="o">--</span><span class="n">genes</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">cpus</span> <span class="n">CPUS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">gplace_cpus</span> <span class="n">GPLACE_CPUS</span><span class="p">]</span>
+                          <span class="p">[</span><span class="o">--</span><span class="n">gplace_max_memory</span> <span class="n">GPLACE_MAX_MEMORY</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">force</span><span class="p">]</span>
                           <span class="p">[</span><span class="o">--</span><span class="n">write_single_copy_genes</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">keep_intermediates</span><span class="p">]</span>
                           <span class="p">[</span><span class="o">--</span><span class="n">min_af</span> <span class="n">MIN_AF</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">tmpdir</span> <span class="n">TMPDIR</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">debug</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span>
 </pre></div>
@@ -252,16 +252,13 @@ for gene calling (<code class="docutils literal notranslate"><span class="pre">4
 <span id="gtdbtk.cli-get_main_parser-optional-skani-arguments"></span><h3>optional skani arguments<a class="headerlink" href="#gtdbtk-classify_wf-optional-skani-arguments" title="Link to this heading"></a></h3>
 <dl class="option-list">
 <dt><kbd>--place_species</kbd></dt>
-<dd><p>place species in pplacer trees even if they are classified with skani.</p>
+<dd><p>place species in gplace trees even if they are classified with skani.</p>
 </dd>
 </dl>
 </section>
 <section id="gtdbtk-classify_wf-optional-arguments">
 <span id="gtdbtk.cli-get_main_parser-optional-arguments"></span><h3>optional arguments<a class="headerlink" href="#gtdbtk-classify_wf-optional-arguments" title="Link to this heading"></a></h3>
 <dl class="option-list">
-<dt><kbd>-f, --full_tree</kbd></dt>
-<dd><p>use the unsplit bacterial tree for the classify step; this is the original GTDB-Tk approach (version &lt; 2) and requires more than 950 GB of RAM to load the reference tree</p>
-</dd>
 <dt><kbd>-x, --extension</kbd></dt>
 <dd><p>extension of files to process, <code class="docutils literal notranslate"><span class="pre">gz</span></code> = gzipped</p>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">'fna'</span></code></p>
@@ -281,14 +278,14 @@ for gene calling (<code class="docutils literal notranslate"><span class="pre">4
 <dd><p>number of CPUs to use</p>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">1</span></code></p>
 </dd>
-<dt><kbd>--pplacer_cpus</kbd></dt>
-<dd><p>number of CPUs to use during pplacer placement</p>
+<dt><kbd>--gplace_cpus</kbd></dt>
+<dd><p>number of CPUs to use during gplace placement</p>
+</dd>
+<dt><kbd>--gplace_max_memory</kbd></dt>
+<dd><p>memory gplace may use, e.g. 64G or 500M (a plain number is GiB); if the placement does not fit, gplace places the tree tile by tile</p>
 </dd>
 <dt><kbd>--force</kbd></dt>
 <dd><p>continue processing if an error occurs on a single genome</p>
-</dd>
-<dt><kbd>--scratch_dir</kbd></dt>
-<dd><p>reduce pplacer memory usage by writing to disk (slower).</p>
 </dd>
 <dt><kbd>--write_single_copy_genes</kbd></dt>
 <dd><p>output unaligned single-copy marker genes</p>
@@ -356,27 +353,19 @@ for gene calling (<code class="docutils literal notranslate"><span class="pre">4
 [2025-08-05 20:40:54] INFO: Creating concatenated alignment for 136,649 bacterial GTDB and user genomes.
 [2025-08-05 20:41:36] INFO: Creating concatenated alignment for 3 bacterial user genomes.
 [2025-08-05 20:41:38] INFO: Done.
-[2025-08-05 20:41:39] TASK: Placing 3 bacterial genomes into backbone reference tree with pplacer using 20 CPUs (be patient).
-[2025-08-05 20:41:39] INFO: pplacer version: v1.1.alpha19-0-g807f6f3
+[2025-08-05 20:41:39] TASK: Placing 3 bacterial genomes into reference tree with gplace using 20 CPUs (be patient).
+[2025-08-05 20:41:39] INFO: gplace version: 0.1.1
 [2025-08-05 20:44:58] INFO: Calculating RED values based on reference tree.
-[2025-08-05 20:44:59] INFO: 3 out of 3 have an class assignments. Those genomes will be reclassified.
-[2025-08-05 20:44:59] TASK: Placing 2 bacterial genomes into class-level reference tree 7 (1/2) with pplacer using 20 CPUs (be patient).
-[2025-08-05 20:56:48] INFO: Calculating RED values based on reference tree.
-[2025-08-05 20:56:52] TASK: Traversing tree to determine classification method.
-[2025-08-05 20:56:52] INFO: Completed 2 genomes in 0.00 seconds (6,026.30 genomes/second).
-[2025-08-05 20:56:52] TASK: Calculating average nucleotide identity using skani (v0.2.1).
-[2025-08-05 20:56:53] INFO: Completed 13 comparisons in 0.53 seconds (24.35 comparisons/second).
-[2025-08-05 20:56:53] INFO: 0 genome(s) have been classified using skani and pplacer.
-[2025-08-05 20:56:53] TASK: Placing 1 bacterial genomes into class-level reference tree 2 (2/2) with pplacer using 20 CPUs (be patient).
-[2025-08-05 21:08:19] INFO: Calculating RED values based on reference tree.
-[2025-08-05 21:08:25] TASK: Traversing tree to determine classification method.
-[2025-08-05 21:08:25] INFO: Completed 1 genome in 0.00 seconds (1,531.89 genomes/second).
-[2025-08-05 21:08:25] INFO: 0 genome(s) have been classified using skani and pplacer.
-[2025-08-05 21:08:25] INFO: Note that Tk classification mode is insufficient for publication of new taxonomic designations. New designations should be based on one or more de novo trees, an example of which can be produced by Tk in de novo mode.
-[2025-08-05 21:08:25] INFO: Done.
-[2025-08-05 21:08:25] INFO: Removing intermediate files.
-[2025-08-05 21:08:25] INFO: Intermediate files removed.
-[2025-08-05 21:08:25] INFO: Done.
+[2025-08-05 20:45:04] TASK: Traversing tree to determine classification method.
+[2025-08-05 20:45:04] INFO: Completed 3 genomes in 0.00 seconds (6,026.30 genomes/second).
+[2025-08-05 20:45:04] TASK: Calculating average nucleotide identity using skani (v0.2.1).
+[2025-08-05 20:45:05] INFO: Completed 13 comparisons in 0.53 seconds (24.35 comparisons/second).
+[2025-08-05 20:45:05] INFO: 0 genome(s) have been classified using skani and gplace.
+[2025-08-05 20:45:05] INFO: Note that Tk classification mode is insufficient for publication of new taxonomic designations. New designations should be based on one or more de novo trees, an example of which can be produced by Tk in de novo mode.
+[2025-08-05 20:45:05] INFO: Done.
+[2025-08-05 20:45:05] INFO: Removing intermediate files.
+[2025-08-05 20:45:05] INFO: Intermediate files removed.
+[2025-08-05 20:45:05] INFO: Done.
 </pre></div>
 </div>
 </section>
