@@ -21,6 +21,7 @@ import tempfile
 import unittest
 
 from gtdbtk.biolib_lite.exceptions import *
+from gtdbtk.cli import get_main_parser
 from gtdbtk.exceptions import *
 from gtdbtk.main import OptionsParser
 
@@ -186,29 +187,28 @@ class TestOptionsParser(unittest.TestCase):
         finally:
             shutil.rmtree(tmp_genome_dir)
 
+    def cli_options(self, *args):
+        """Options with every default set, as main() passes them (out_dir is the temp dir)."""
+        return get_main_parser().parse_args(list(args) + ['--out_dir', self.dir_tmp])
+
     def test_identify__genome_dir_raises_io_exception(self):
         """ Test that the identify method raises an exception on invalid genome_dir """
-        options = argparse.ArgumentParser()
-        options.genome_dir = os.path.join(tempfile.gettempdir(), 'non-existent-dir')
+        options = self.cli_options('identify', '--genome_dir', os.path.join(tempfile.gettempdir(), 'non-existent-dir'))
         self.assertRaises(BioLibDirNotFound, self.options_parser.identify, options)
 
     def test_identify__batchfile_raises_io_exception(self):
         """ Test that the identify method raises an exception on invalid batchfile """
-        options = argparse.ArgumentParser()
-        options.genome_dir = None
-        options.batchfile = os.path.join(tempfile.gettempdir(), 'non-existent-file.txt')
+        options = self.cli_options('identify', '--batchfile', os.path.join(tempfile.gettempdir(), 'non-existent-file.txt'))
         self.assertRaises(BioLibFileNotFound, self.options_parser.identify, options)
 
     def test_align__identify_dir_raises_io_exception(self):
         """ Test that the align method raises an exception on invalid identify dir """
-        options = argparse.ArgumentParser()
-        options.identify_dir = os.path.join(tempfile.gettempdir(), 'non-existent-dir')
+        options = self.cli_options('align', '--identify_dir', os.path.join(tempfile.gettempdir(), 'non-existent-dir'))
         self.assertRaises(BioLibDirNotFound, self.options_parser.align, options)
 
     def test_infer__msa_raises_io_exception(self):
         """ Test that the infer method raises an exception on invalid MSA """
-        options = argparse.ArgumentParser()
-        options.msa_file = os.path.join(tempfile.gettempdir(), 'non-existent-msa.txt')
+        options = self.cli_options('infer', '--msa_file', os.path.join(tempfile.gettempdir(), 'non-existent-msa.txt'))
         self.assertRaises(BioLibFileNotFound, self.options_parser.infer, options)
 
     def test_run_test(self):
@@ -228,9 +228,11 @@ class TestOptionsParser(unittest.TestCase):
 
     def test_classify__align_dir_raises_io_exception(self):
         """ Test that the classify method raises an exception on invalid align dir """
-        options = argparse.ArgumentParser()
-        options.align_dir = os.path.join(tempfile.gettempdir(), 'non-existent-dir')
-        self.assertRaises(BioLibDirNotFound, self.options_parser.classify, options)
+        options = self.cli_options('classify', '--genome_dir', self.dir_tmp,
+                                   '--align_dir', os.path.join(tempfile.gettempdir(), 'non-existent-dir'))
+        # as in __main__, the parser gets the output directory (classify reads the stage logger)
+        options_parser = OptionsParser('-1', self.dir_tmp)
+        self.assertRaises(BioLibDirNotFound, options_parser.classify, options)
 
     def test_root__no_tree_raises_io_exception(self):
         """ Test that the infer method raises an exception on invalid tree """

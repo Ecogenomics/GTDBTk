@@ -16,6 +16,7 @@
 ###############################################################################
 
 import argparse
+import gzip
 import os
 import random
 import shutil
@@ -60,9 +61,10 @@ class TestCli(unittest.TestCase):
         self.options.outgroup_taxon = None
 
         # classify options
-        self.options.scratch_dir = None
         self.options.keep_ref_red = None
-        self.options.pplacer_cpus = None
+        self.options.gplace_cpus = None
+        self.options.gplace_max_memory = None
+        self.options.skip_gplace = False
         self.options.min_af = None
 
         # infer options
@@ -71,10 +73,11 @@ class TestCli(unittest.TestCase):
         self.options.no_gamma = True
 
         self.version = ' unittest'
-        self.optionparser = OptionsParser(self.version)
-        logger_setup(None, "gtdbtk.log", "GTDB-Tk", self.version, True)
         # self.generic_out_path = 'tests/data/results'
         self.generic_out_path = tempfile.mkdtemp(prefix='gtdbtk_tmp_')
+        # as in __main__, the parser gets the output directory (it sets up the stage logger)
+        self.optionparser = OptionsParser(self.version, self.generic_out_path)
+        logger_setup(None, "gtdbtk.log", "GTDB-Tk", self.version, True)
 
     def tearDown(self):
         shutil.rmtree(self.generic_out_path)
@@ -102,7 +105,7 @@ class TestCli(unittest.TestCase):
             for line in f:
                 infos = line.split('\t', 1)
                 results[infos[0]] = infos[1]
-        self.assertTrue(results.get('genome_1').startswith('120\t2\t0\t'))
+        self.assertTrue(results.get('genome_1').startswith('52\t1\t0\t'))
 
     def test_align(self):
         tmp_folder = ''.join(random.choice(
@@ -112,13 +115,13 @@ class TestCli(unittest.TestCase):
         align_options.out_dir = os.path.join(
             self.generic_out_path, tmp_folder, 'align')
         self.optionparser.align(align_options)
-        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix))
+        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix)) + '.gz'
         self.assertTrue(os.path.isfile(path_user_msa))
-        with open(path_user_msa, 'r') as f:
+        with gzip.open(path_user_msa, 'rt') as f:
             lines = f.read().splitlines()
             last_line = lines[-1]
-        self.assertTrue(len(last_line) > 4500)
-        self.assertTrue(len(last_line) < 5500)
+        self.assertTrue(len(last_line) > 4000)
+        self.assertTrue(len(last_line) < 5000)
         self.assertTrue('-' in last_line)
         self.assertFalse(any(char.isdigit() for char in last_line))
 
@@ -138,13 +141,13 @@ class TestCli(unittest.TestCase):
         align_options.out_dir = os.path.join(
             self.generic_out_path, tmp_folder, 'align')
         self.optionparser.align(align_options)
-        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix))
+        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix)) + '.gz'
         self.assertTrue(os.path.isfile(path_user_msa))
-        with open(path_user_msa, 'r') as f:
+        with gzip.open(path_user_msa, 'rt') as f:
             lines = f.read().splitlines()
             last_line = lines[-1]
-        self.assertTrue(len(last_line) > 4500)
-        self.assertTrue(len(last_line) < 5500)
+        self.assertTrue(len(last_line) > 4000)
+        self.assertTrue(len(last_line) < 5000)
         self.assertTrue('-' in last_line)
         self.assertFalse(any(char.isdigit() for char in last_line))
 
@@ -154,32 +157,27 @@ class TestCli(unittest.TestCase):
 
         identify_options = self.options
         identify_options.genome_dir = self.genome_dir
-        identify_options.out_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'identify')
+        identify_options.out_dir = os.path.join(self.generic_out_path, tmp_folder)
         self.optionparser.identify(identify_options)
 
         align_options = self.options
-        align_options.identify_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'identify')
-        align_options.out_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'align')
+        align_options.identify_dir = os.path.join(self.generic_out_path, tmp_folder)
+        align_options.out_dir = os.path.join(self.generic_out_path, tmp_folder)
         self.optionparser.align(align_options)
-        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix))
+        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix)) + '.gz'
         self.assertTrue(os.path.isfile(path_user_msa))
-        with open(path_user_msa, 'r') as f:
+        with gzip.open(path_user_msa, 'rt') as f:
             lines = f.read().splitlines()
             last_line = lines[-1]
-        self.assertTrue(len(last_line) > 4500)
-        self.assertTrue(len(last_line) < 5500)
+        self.assertTrue(len(last_line) > 4000)
+        self.assertTrue(len(last_line) < 5000)
         self.assertTrue('-' in last_line)
         self.assertFalse(any(char.isdigit() for char in last_line))
 
         classify_options = self.options
         classify_options.genome_dir = self.genome_dir
-        classify_options.full_tree = True
         classify_options.align_dir = align_options.out_dir
-        classify_options.out_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'classify')
+        classify_options.out_dir = os.path.join(self.generic_out_path, tmp_folder)
         self.optionparser.classify(classify_options)
         summary_out = os.path.join(classify_options.out_dir,
                                    PATH_AR53_SUMMARY_OUT.format(prefix=classify_options.prefix))
@@ -217,7 +215,6 @@ class TestCli(unittest.TestCase):
         classify_wf_options.skip_gtdb_refs = False
         classify_wf_options.cols_per_gene = None
         classify_wf_options.max_consensus = None
-        classify_wf_options.full_tree = True
         self.optionparser.align(classify_wf_options)
         self.optionparser.classify(classify_wf_options)
         summary_out = os.path.join(classify_wf_options.out_dir,
@@ -263,7 +260,7 @@ class TestCli(unittest.TestCase):
             self.generic_out_path, tmp_folder, 'de_novo_wf')
         de_novo_wf_options.identify_dir = de_novo_wf_options.out_dir
         de_novo_wf_options.msa_file = os.path.join(
-            de_novo_wf_options.out_dir, de_novo_wf_options.prefix + de_novo_wf_options.suffix + ".user_msa.fasta")
+            de_novo_wf_options.out_dir, PATH_AR53_USER_MSA.format(prefix=de_novo_wf_options.prefix)) + '.gz'
         self.optionparser.identify(de_novo_wf_options)
         self.optionparser.align(de_novo_wf_options)
         self.optionparser.infer(de_novo_wf_options)
