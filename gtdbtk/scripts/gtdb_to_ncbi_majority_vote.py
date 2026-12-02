@@ -42,14 +42,11 @@ import dendropy
 
 from gtdbtk.biolib_lite.logger import colour, logger_setup
 from gtdbtk.config.output import (PATH_BAC120_TREE_FILE,
-                                  PATH_BACKBONE_BAC120_TREE_FILE,
-                                  PATH_CLASS_LEVEL_BAC120_TREE_FILE,
                                   PATH_AR53_TREE_FILE,
                                   PATH_BAC120_SUMMARY_OUT,
                                   PATH_AR53_SUMMARY_OUT)
 from gtdbtk.exceptions import GTDBTkExit
 
-FAMILY_IDX = 4
 SPECIES_IDX = 6
 
 
@@ -61,8 +58,6 @@ class GtdbNcbiTranslate(object):
 
         self.logger = logging.getLogger('timestamp')
         self.rank_prefix = ['d__', 'p__', 'c__', 'o__', 'f__', 'g__', 's__']
-
-        self.MAX_BAC_CLASS_TREES = 100
 
     def parse_gtdbtk_classifications(self, gtdbtk_summary_file):
         """Parse GTDB-Tk classifications."""
@@ -127,44 +122,24 @@ class GtdbNcbiTranslate(object):
                                         bac120_metadata_file,
                                         gtdbtk_output_dir,
                                         gtdbtk_prefix):
-        """Get GTDB-Tk classification trees."""
+        """Get GTDB-Tk classification trees: with gPlace, bacteria are always placed
+        in the full bacterial tree (no backbone / class-level trees)."""
 
         ar_sp_tree = None
         if ar53_metadata_file:
             ar_sp_tree = os.path.join(gtdbtk_output_dir,
                                       PATH_AR53_TREE_FILE.format(prefix=gtdbtk_prefix))
 
-        bac_sp_trees = []
-        bac_backbone_tree = None
+        bac_sp_tree = None
         if bac120_metadata_file:
-            bac_full_tree = os.path.join(gtdbtk_output_dir,
-                                         PATH_BAC120_TREE_FILE.format(prefix=gtdbtk_prefix))
+            bac_sp_tree = os.path.join(gtdbtk_output_dir,
+                                       PATH_BAC120_TREE_FILE.format(prefix=gtdbtk_prefix))
 
-            if os.path.exists(bac_full_tree):
-                # GTDB-Tk was run over the full tree so we only
-                # need to process this single tree with one rep
-                # per GTDB species cluster
-                bac_sp_trees.append(bac_full_tree)
-            else:
-                # GTDB-Tk was run using the divide-and-conquer trees
-                bac_backbone_tree = os.path.join(gtdbtk_output_dir,
-                                                 PATH_BACKBONE_BAC120_TREE_FILE.format(prefix=gtdbtk_prefix))
-
-                if os.path.exists(bac_backbone_tree):
-                    for idx in range(self.MAX_BAC_CLASS_TREES):
-                        bac_sp_tree = os.path.join(gtdbtk_output_dir,
-                                                   PATH_CLASS_LEVEL_BAC120_TREE_FILE.format(prefix=gtdbtk_prefix, iter=idx))
-                        if os.path.exists(bac_sp_tree):
-                            bac_sp_trees.append(bac_sp_tree)
-                else:
-                    bac_backbone_tree = None
-
-        return ar_sp_tree, bac_sp_trees, bac_backbone_tree
+        return ar_sp_tree, bac_sp_tree
 
     def get_ncbi_descendants(self,
                              cur_node,
-                             ncbi_sp_classification,
-                             leaf_to_gids=None):
+                             ncbi_sp_classification):
         """Move up tree until lineage contains at least one NCBI-defined species cluster."""
 
         # traverse up tree until lineage contains >=1 species with an
@@ -172,17 +147,9 @@ class GtdbNcbiTranslate(object):
         while cur_node:
             ncbi_rep_ids = set()
             for leaf in cur_node.leaf_iter():
-                # leaf nodes in the backbone tree need to be expanded
-                # to the set of GTDB species representatives contained
-                # in a given family
-                if leaf_to_gids:
-                    gids = leaf_to_gids.get(leaf.taxon.label, [])
-                else:
-                    gids = [leaf.taxon.label]
-
-                for gid in gids:
-                    if gid in ncbi_sp_classification:
-                        ncbi_rep_ids.add(gid)
+                gid = leaf.taxon.label
+                if gid in ncbi_sp_classification:
+                    ncbi_rep_ids.add(gid)
 
             if ncbi_rep_ids:
                 break
@@ -197,8 +164,6 @@ class GtdbNcbiTranslate(object):
         ncbi_taxa = {}
         ncbi_lineages = {}
         gtdb_sp_clusters = defaultdict(set)
-        gid_to_gtdb_family = {}
-        gtdb_family_to_rids = defaultdict(set)
         gtdb_sp_to_rid = {}
         for domain, metadata_file in [('archaeal', ar53_metadata_file),
                                       ('bacterial', bac120_metadata_file)]:
@@ -246,15 +211,11 @@ class GtdbNcbiTranslate(object):
                         gtdb_taxonomy = tokens[gtdb_taxonomy_index]
                         gtdb_taxa = [t.strip()
                                      for t in gtdb_taxonomy.split(';')]
-                        gtdb_family = gtdb_taxa[FAMILY_IDX]
-                        gtdb_family_to_rids[gtdb_family].add(gid)
-
-                        gid_to_gtdb_family[gid] = gtdb_family
                         gtdb_sp_to_rid[gtdb_taxa[SPECIES_IDX]] = rep_id
 
                     gtdb_sp_clusters[rep_id].add(gid)
 
-        return ncbi_taxa, ncbi_lineages, gtdb_sp_clusters, gid_to_gtdb_family, gtdb_family_to_rids, gtdb_sp_to_rid
+        return ncbi_taxa, ncbi_lineages, gtdb_sp_clusters, gtdb_sp_to_rid
 
     def resolve_majority_vote(self, taxon_counter, num_votes):
         """Resolve majority vote taxon.
@@ -381,12 +342,9 @@ class GtdbNcbiTranslate(object):
                            gtdbtk_ar_assignments,
                            ar_sp_tree,
                            gtdbtk_bac_assignments,
-                           bac_sp_trees,
-                           bac_backbone_tree,
+                           bac_sp_tree,
                            ncbi_lineages,
                            ncbi_sp_classification,
-                           gid_to_gtdb_family,
-                           gtdb_family_to_rids,
                            gtdb_sp_to_rid,
                            output_file):
         """Get NCBI majority vote classification for each user genome."""
@@ -396,28 +354,20 @@ class GtdbNcbiTranslate(object):
                 'Genome ID\tGTDB classification\tMajority vote NCBI classification\n')
 
             data = [
-                (gtdbtk_ar_assignments,
-                 [ar_sp_tree],
-                 None),
-
-                (gtdbtk_bac_assignments,
-                 bac_sp_trees,
-                 bac_backbone_tree)
+                (gtdbtk_ar_assignments, ar_sp_tree),
+                (gtdbtk_bac_assignments, bac_sp_tree)
             ]
 
-            for gtdbtk_assignments, sp_trees, backbone_tree in data:
+            for gtdbtk_assignments, tree_file in data:
                 if not gtdbtk_assignments:
                     continue
 
                 # get NCBI majority vote classification for genomes
-                # placed in species-level trees
+                # placed in the species-level tree
                 processed_gids = set()
-                for tree_file in sp_trees:
-                    if not os.path.exists(tree_file):
-                        # can occur since all genomes might be classified
-                        # using ANI prescreening
-                        continue
-
+                if tree_file and os.path.exists(tree_file):
+                    # the tree does not exist if all genomes were
+                    # classified using ANI prescreening
                     self.logger.info(f' - parsing {tree_file}')
                     tree = dendropy.Tree.get_from_path(tree_file,
                                                        schema='newick',
@@ -440,61 +390,6 @@ class GtdbNcbiTranslate(object):
 
                         ncbi_rep_ids = self.get_ncbi_descendants(leaf_node_map[gid],
                                                                  ncbi_sp_classification)
-
-                        ncbi_mv = self.get_ncbi_majority_vote(
-                            gtdb_taxa,
-                            ncbi_rep_ids,
-                            ncbi_sp_classification,
-                            ncbi_lineages
-                        )
-
-                        # write out results
-                        fout.write('{}\t{}\t{}\n'.format(
-                            gid,
-                            ';'.join(gtdb_taxa),
-                            ncbi_mv))
-
-                # get NCBI majority vote classification for
-                # any genomes only placed in the backbone tree
-                remaining_gids = set(gtdbtk_assignments) - processed_gids
-                if len(remaining_gids) > 0 and backbone_tree:
-                    self.logger.info(f' - parsing {backbone_tree}')
-                    tree = dendropy.Tree.get_from_path(backbone_tree,
-                                                       schema='newick',
-                                                       rooting='force-rooted',
-                                                       preserve_underscores=True)
-
-                    # map genomes IDs to leaf nodes
-                    leaf_node_map = {}
-                    leaf_to_gids = {}
-                    for leaf in tree.leaf_node_iter():
-                        gid = leaf.taxon.label
-                        leaf_node_map[gid] = leaf
-
-                        # map each non-query genome in the backbone tree
-                        # to the set of GTDB species representatives contained
-                        # in the corresponding family
-                        if gid in gid_to_gtdb_family:
-                            gtdb_family = gid_to_gtdb_family[gid]
-                            leaf_to_gids[gid] = gtdb_family_to_rids[gtdb_family]
-
-                    # get majority vote NCBI classification for each genome in tree
-                    for gid, gtdb_taxa in gtdbtk_assignments.items():
-                        # check if genome has already been classified
-                        if gid not in remaining_gids:
-                            continue
-
-                        # check if genome is in backbone tree
-                        # (it will not be in any tree if classified via ANI screen)
-                        if gid not in leaf_node_map:
-                            continue
-
-                        processed_gids.add(gid)
-
-                        ncbi_rep_ids = self.get_ncbi_descendants(
-                            leaf_node_map[gid],
-                            ncbi_sp_classification
-                        )
 
                         ncbi_mv = self.get_ncbi_majority_vote(
                             gtdb_taxa,
@@ -554,21 +449,16 @@ class GtdbNcbiTranslate(object):
 
         # get GTDB-Tk classification trees
         self.logger.info('Identifying GTDB-Tk classification trees:')
-        (ar_sp_tree,
-         bac_sp_trees,
-         bac_backbone_tree) = self.get_gtdbtk_classification_trees(
+        ar_sp_tree, bac_sp_tree = self.get_gtdbtk_classification_trees(
             ar53_metadata_file,
             bac120_metadata_file,
             gtdbtk_output_dir,
             gtdbtk_prefix)
 
-        if ar_sp_tree:
-            self.logger.info(' - identified archaeal backbone tree')
-
-        if bac_backbone_tree:
-            self.logger.info(' - identified bacterial backbone tree')
-        self.logger.info(
-            f' - identified {len(bac_sp_trees):,} bacterial tree(s)')
+        if ar_sp_tree and os.path.exists(ar_sp_tree):
+            self.logger.info(' - identified archaeal tree')
+        if bac_sp_tree and os.path.exists(bac_sp_tree):
+            self.logger.info(' - identified bacterial tree')
 
         # get NCBI taxonomy information and GTDB species clusters
         self.logger.info('Parsing NCBI taxonomy from GTDB metadata files:')
@@ -576,17 +466,12 @@ class GtdbNcbiTranslate(object):
         (ncbi_taxa,
          ncbi_lineages,
          gtdb_sp_clusters,
-         gid_to_gtdb_family,
-         gtdb_family_to_rids,
          gtdb_sp_to_rid) = self.parse_gtdb_metadata(ar53_metadata_file, bac120_metadata_file)
 
         self.logger.info(
             f' - read NCBI taxonomy for {len(ncbi_taxa):,} genomes')
         self.logger.info(
             f' - identified {len(gtdb_sp_clusters):,} GTDB species clusters')
-        self.logger.info(
-            f' - identified genomes in {len(gtdb_family_to_rids):,} GTDB families'
-        )
 
         # get majority vote NCBI classification for each GTDB species cluster
         self.logger.info(
@@ -608,12 +493,9 @@ class GtdbNcbiTranslate(object):
             gtdbtk_ar_assignments,
             ar_sp_tree,
             gtdbtk_bac_assignments,
-            bac_sp_trees,
-            bac_backbone_tree,
+            bac_sp_tree,
             ncbi_lineages,
             ncbi_sp_classification,
-            gid_to_gtdb_family,
-            gtdb_family_to_rids,
             gtdb_sp_to_rid,
             output_file)
 
