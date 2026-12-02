@@ -35,7 +35,11 @@ Be sure to check the [hardware requirements](https://ecogenomics.github.io/GTDBT
 Documentation for GTDB-Tk can be found [here](https://ecogenomics.github.io/GTDBTk/).
 
 
+📣 **GTDB-Tk v2.9.0 released** (December 2, 2026), see [announcements](https://ecogenomics.github.io/GTDBTk/announcements.html).
+
 ## 🔄 What's changed in v2.9.0
+
+**⚠️ Memory:** by default gPlace needs ~300 GB for bacteria; set `--gplace_max_memory` (e.g. `64G`) on smaller machines.
 
 * **No new reference data required:** v2.9.0 uses the same R232 reference package as v2.7.x and v2.8.x.
 * **pplacer is replaced by [gPlace](https://github.com/cmc-aau/gPlace)**, which gives the same placements with far less memory and time. It is installed automatically with GTDB-Tk.
@@ -45,30 +49,10 @@ Documentation for GTDB-Tk can be found [here](https://ecogenomics.github.io/GTDB
 * `--full_tree` and `--scratch_dir` are ignored and `--pplacer_cpus` is read as `--gplace_cpus`; they will be removed in the next release. The `pplacer_taxonomy` column of `summary.tsv` is renamed `placement_taxonomy`.
 * **Fixed hangs on macOS** ([#723](https://github.com/Ecogenomics/GTDBTk/pull/723)): parallel steps such as Prodigal no longer hang under the `spawn` start method. Thanks [@cmkobel](https://github.com/cmkobel) for the fix!
 * The `split` folder of the reference package (divide-and-conquer) is no longer used and will be removed from the next reference package (R237).
+* **Upgrading from v2.7.x?** v2.8.0 changed `classify_wf` species assignment in condensed genera to match `classify` (see the [change log](https://ecogenomics.github.io/GTDBTk/changelog.html)).
 
 See the [change log](https://ecogenomics.github.io/GTDBTk/changelog.html) for the full list.
 
-## 🔄 What's changed in v2.8.0
-
-* **No new reference data required:** v2.8.0 uses the same R232 reference package as v2.7.x.
-* **`classify` and `classify_wf` now report the same metadata.** `other_related_references` lists only references with AF ≥ `--min_af`, closest first, and genomes not assigned by the ANI screen now report their closest references and warnings in `classify_wf` too ([#717](https://github.com/Ecogenomics/GTDBTk/issues/717)).
-* **Classifications are unchanged except for fuzzy species in condensed genera, and only in `classify_wf`** (4 of 10,000 [GlobDB](https://globdb.org/) genomes in our tests). In condensed genera, species are circumscribed more narrowly: their ANI radius is above the default 95%. If a genome falls outside the radius of its closest reference (AF ≥ `--min_af`), v2.7.x `classify_wf` could still assign it to a more distant species whose radius it falls within. v2.8.0 no longer does this; it applies the rule `classify` has always used.
-    * *Example:* a genome has 97% ANI to representative A, a fuzzy species with a radius of 98%, and 96% ANI to representative B (radius 95%), both with AF ≥ 0.5. A is the closest reference, but the genome is outside A's radius. v2.7.x `classify_wf` assigned the genome to B's species; v2.8.0 (like `classify`) leaves the species unassigned (`s__`), lists A and B in `other_related_references`, and adds the warning that the genome falls outside the closest representative's ANI radius.
-* Output directories whose ANI screen was produced by an earlier version are re-screened when resumed.
-
-See the [change log](https://ecogenomics.github.io/GTDBTk/changelog.html) for the full list.
-
-## ✨ New Features
-
-GTDB-Tk v2.7.0+ includes the following new features:
-* **Pre-sketched skani database:** GTDB-Tk now uses a skani pre-sketched database of the GTDB representative genomes. This significantly reduces the database storage footprint from 198 GB (in Release 232) down to 98 GB.
-* **Representative genomes availability:** The GTDB representative genomes are now available via the "Download" page on the GTDB website.
-* **Deprecated flag:** Because the database is already sketched natively, the `--skani_sketch_dir` flag is now deprecated.
-* **Replaced `--skip_ani_screen` with `--place_species`:** The `--skip_ani_screen` flag is now deprecated in v2.7.0 and has been replaced by the `--place_species` flag. The logic has been updated to reflect the new database structure:
-    * *Previously:* Using `--skip_ani_screen`, genomes placed in a genus by pplacer were only compared to representative genomes within that specific genus. 
-    * *Now:* Because the database is a single skani sketch, user genomes are compared against *all* GTDB reference genomes once at the very beginning of the pipeline. When the new `--place_species` flag is selected, the genomes are still explicitly placed in the reference tree.
-
-**⚠️ MEMORY:** From v2.9.0, placement with gPlace needs about 300 GB of RAM for the full bacterial tree by default; use `--gplace_max_memory` (e.g. `64G`) to place within a lower limit, with identical results.
 
 ## 📈 Performance
 Using ANI screen "can" reduce computation by >50%, although it depends on the set of input genomes. A set of input genomes consisting primarily of new species will not benefit from ANI screen as much as a set of genomes that are largely assigned to GTDB species clusters. In the latter case, the ANI screen will reduce the number of genomes that need to be placed in the reference tree which reduces computation time substantially (between 25% and 60% in our testing).

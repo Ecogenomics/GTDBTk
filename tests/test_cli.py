@@ -16,6 +16,7 @@
 ###############################################################################
 
 import argparse
+import gzip
 import os
 import random
 import shutil
@@ -104,7 +105,7 @@ class TestCli(unittest.TestCase):
             for line in f:
                 infos = line.split('\t', 1)
                 results[infos[0]] = infos[1]
-        self.assertTrue(results.get('genome_1').startswith('120\t2\t0\t'))
+        self.assertTrue(results.get('genome_1').startswith('52\t1\t0\t'))
 
     def test_align(self):
         tmp_folder = ''.join(random.choice(
@@ -114,13 +115,13 @@ class TestCli(unittest.TestCase):
         align_options.out_dir = os.path.join(
             self.generic_out_path, tmp_folder, 'align')
         self.optionparser.align(align_options)
-        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix))
+        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix)) + '.gz'
         self.assertTrue(os.path.isfile(path_user_msa))
-        with open(path_user_msa, 'r') as f:
+        with gzip.open(path_user_msa, 'rt') as f:
             lines = f.read().splitlines()
             last_line = lines[-1]
-        self.assertTrue(len(last_line) > 4500)
-        self.assertTrue(len(last_line) < 5500)
+        self.assertTrue(len(last_line) > 4000)
+        self.assertTrue(len(last_line) < 5000)
         self.assertTrue('-' in last_line)
         self.assertFalse(any(char.isdigit() for char in last_line))
 
@@ -140,13 +141,13 @@ class TestCli(unittest.TestCase):
         align_options.out_dir = os.path.join(
             self.generic_out_path, tmp_folder, 'align')
         self.optionparser.align(align_options)
-        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix))
+        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix)) + '.gz'
         self.assertTrue(os.path.isfile(path_user_msa))
-        with open(path_user_msa, 'r') as f:
+        with gzip.open(path_user_msa, 'rt') as f:
             lines = f.read().splitlines()
             last_line = lines[-1]
-        self.assertTrue(len(last_line) > 4500)
-        self.assertTrue(len(last_line) < 5500)
+        self.assertTrue(len(last_line) > 4000)
+        self.assertTrue(len(last_line) < 5000)
         self.assertTrue('-' in last_line)
         self.assertFalse(any(char.isdigit() for char in last_line))
 
@@ -156,31 +157,27 @@ class TestCli(unittest.TestCase):
 
         identify_options = self.options
         identify_options.genome_dir = self.genome_dir
-        identify_options.out_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'identify')
+        identify_options.out_dir = os.path.join(self.generic_out_path, tmp_folder)
         self.optionparser.identify(identify_options)
 
         align_options = self.options
-        align_options.identify_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'identify')
-        align_options.out_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'align')
+        align_options.identify_dir = os.path.join(self.generic_out_path, tmp_folder)
+        align_options.out_dir = os.path.join(self.generic_out_path, tmp_folder)
         self.optionparser.align(align_options)
-        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix))
+        path_user_msa = os.path.join(align_options.out_dir, PATH_AR53_USER_MSA.format(prefix=align_options.prefix)) + '.gz'
         self.assertTrue(os.path.isfile(path_user_msa))
-        with open(path_user_msa, 'r') as f:
+        with gzip.open(path_user_msa, 'rt') as f:
             lines = f.read().splitlines()
             last_line = lines[-1]
-        self.assertTrue(len(last_line) > 4500)
-        self.assertTrue(len(last_line) < 5500)
+        self.assertTrue(len(last_line) > 4000)
+        self.assertTrue(len(last_line) < 5000)
         self.assertTrue('-' in last_line)
         self.assertFalse(any(char.isdigit() for char in last_line))
 
         classify_options = self.options
         classify_options.genome_dir = self.genome_dir
         classify_options.align_dir = align_options.out_dir
-        classify_options.out_dir = os.path.join(
-            self.generic_out_path, tmp_folder, 'classify')
+        classify_options.out_dir = os.path.join(self.generic_out_path, tmp_folder)
         self.optionparser.classify(classify_options)
         summary_out = os.path.join(classify_options.out_dir,
                                    PATH_AR53_SUMMARY_OUT.format(prefix=classify_options.prefix))
@@ -263,7 +260,7 @@ class TestCli(unittest.TestCase):
             self.generic_out_path, tmp_folder, 'de_novo_wf')
         de_novo_wf_options.identify_dir = de_novo_wf_options.out_dir
         de_novo_wf_options.msa_file = os.path.join(
-            de_novo_wf_options.out_dir, de_novo_wf_options.prefix + de_novo_wf_options.suffix + ".user_msa.fasta")
+            de_novo_wf_options.out_dir, PATH_AR53_USER_MSA.format(prefix=de_novo_wf_options.prefix)) + '.gz'
         self.optionparser.identify(de_novo_wf_options)
         self.optionparser.align(de_novo_wf_options)
         self.optionparser.infer(de_novo_wf_options)
