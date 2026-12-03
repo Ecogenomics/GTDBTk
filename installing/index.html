@@ -154,17 +154,17 @@ If you are unsure which one to choose, Bioconda is generally the easiest.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Archaea</p></td>
-<td><p>~16 GB</p></td>
+<td><p>~15 GiB</p></td>
 <td><p>~100 GB</p></td>
 <td><p>~45 minutes / 1,000 genomes &#64; 64 CPUs</p></td>
 </tr>
 <tr class="row-odd"><td><p>Bacteria</p></td>
-<td><p>~320 GB, or the limit set with <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. 64 GB)</p></td>
+<td><p>~310 GiB, or the limit set with <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. 64 GiB)</p></td>
 <td><p>~100 GB</p></td>
 <td><p>~45 minutes / 1,000 genomes &#64; 64 CPUs</p></td>
 </tr>
 <tr class="row-even"><td><p>ANI screen (skani), all genomes</p></td>
-<td><p>~15 GB up to 50 genomes; ~40-50 GB above 50 genomes</p></td>
+<td><p>~15 GiB up to 50 genomes; ~40-50 GiB above 50 genomes</p></td>
 <td><p>included above</p></td>
 <td><p>included above</p></td>
 </tr>
@@ -173,15 +173,15 @@ If you are unsure which one to choose, Bioconda is generally the easiest.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Placement with gPlace is the step that needs the most memory. By default gPlace places untiled:
-it holds the whole reference tree in memory, which is fastest but needs more memory than GTDB-Tk 2.8
-(~300 GB for the bacterial tree on R232, against ~140 GB with 2.8’s divide-and-conquer approach;
-archaea need ~16 GB). With <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">64G</span></code>) it places the tree tile by tile
-within that limit, with identical results; e.g. <code class="docutils literal notranslate"><span class="pre">50G</span></code> placed bacteria in 8 tiles with a ~45 GB
-peak, taking about 1.5× longer than untiled.
+it holds the whole reference tree in memory, which needs more memory than GTDB-Tk 2.8
+(~310 GiB for the bacterial tree on R232, against ~140 GiB with 2.8’s divide-and-conquer approach;
+archaea need ~15 GiB). With <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">64G</span></code>) it places the tree tile by tile
+within that limit, with identical results. With 1,000 bacterial genomes and 64 CPUs, <code class="docutils literal notranslate"><span class="pre">50G</span></code> placed them
+in 9 tiles with a peak below 42 GiB, and placement was no slower than untiled (224 s vs 252 s).
 See <a class="reference internal" href="../faq.html#faq-memory"><span class="std std-ref">GTDB-Tk reaches the memory limit during placement</span></a> for more information.</p>
 <p>The ANI screen runs before placement and can need more memory than archaeal placement, or than bacterial
 placement limited with <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code>: above 50 genomes, skani builds an index of all reference markers
-(~40-50 GB on R232, measured with 16 CPUs). Plan for the larger of the ANI screen and placement.</p>
+(~40-50 GiB on R232, measured with 16 CPUs). Plan for the larger of the ANI screen and placement.</p>
 </div>
 </section>
 <section id="python-libraries">

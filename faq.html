@@ -180,14 +180,14 @@ One solution would be to use (<a class="reference external" href="https://dendro
 <section id="gtdb-tk-reaches-the-memory-limit-during-placement">
 <span id="faq-memory"></span><h3>GTDB-Tk reaches the memory limit during placement<a class="headerlink" href="#gtdb-tk-reaches-the-memory-limit-during-placement" title="Link to this heading"></a></h3>
 <p>Placing genomes in the reference tree with gPlace is the step that needs the most memory. By default
-gPlace places untiled: it holds the likelihood vectors of the whole reference tree in memory, which is
-the fastest way to place but needs about 300 GB for the bacterial tree, more than GTDB-Tk 2.8
-needed (~140 GB). gPlace warns in the GTDB-Tk log when its
+gPlace places untiled: it holds the likelihood vectors of the whole reference tree in memory, which
+needs about 310 GiB for the bacterial tree, more than GTDB-Tk 2.8
+needed (~140 GiB). gPlace warns in the GTDB-Tk log when its
 estimated peak memory is above the memory available to it (the machine’s memory, or a SLURM or cgroup limit).</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span></code> to set the memory gPlace may use, for example <code class="docutils literal notranslate"><span class="pre">--gplace_max_memory</span> <span class="pre">64G</span></code>
 (<code class="docutils literal notranslate"><span class="pre">K</span></code>, <code class="docutils literal notranslate"><span class="pre">M</span></code>, <code class="docutils literal notranslate"><span class="pre">G</span></code> and <code class="docutils literal notranslate"><span class="pre">T</span></code> are binary units, as in SLURM; a plain number is GiB). If placement does
-not fit within that limit, gPlace places the tree tile by tile: the results are identical, the run is
-slower. Leave some memory for the rest of GTDB-Tk, e.g. set it a few GB below your job’s memory request.</p>
+not fit within that limit, gPlace places the tree tile by tile, with identical results (in our tests
+with 1,000 bacterial genomes, <code class="docutils literal notranslate"><span class="pre">50G</span></code> was not slower than untiled). Leave some memory for the rest of GTDB-Tk, e.g. set it a few GB below your job’s memory request.</p>
 <p><code class="docutils literal notranslate"><span class="pre">--scratch_dir</span></code> from earlier versions has no effect with gPlace, and <code class="docutils literal notranslate"><span class="pre">--pplacer_cpus</span></code> is read as
 <code class="docutils literal notranslate"><span class="pre">--gplace_cpus</span></code>; both will be removed in the next release.</p>
 <p>See the <a class="reference external" href="https://cmc-aau.github.io/gPlace/advanced/memory.html">gPlace documentation</a> for details.</p>

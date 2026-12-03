@@ -4,11 +4,11 @@ Announcements
 GTDB-Tk 2.9.0 available
 -----------------------
 
-*December 2, 2026*
+*December 3, 2026*
 
 * GTDB-Tk version ``2.9.0`` is now available. No new reference data is required (R232).
 * Genomes are placed with `gPlace <https://github.com/cmc-aau/gPlace>`_ instead of pplacer. Bacterial genomes are placed in the full bacterial tree (divide-and-conquer is removed), so some bacterial classifications can differ from 2.8.x.
-* By default gPlace needs ~300 GB of memory for bacteria; use ``--gplace_max_memory`` (e.g. ``64G``) on smaller machines.
+* By default gPlace needs ~310 GiB of memory for bacteria; use ``--gplace_max_memory`` (e.g. ``64G``) on smaller machines.
 * GTDB-Tk now requires Python >= 3.12. ``--full_tree``, ``--scratch_dir`` and ``--pplacer_cpus`` are deprecated, and ``pplacer_taxonomy`` is renamed ``placement_taxonomy`` in ``summary.tsv``.
 * Fixes hangs on macOS (`#723 <https://github.com/Ecogenomics/GTDBTk/pull/723>`_) and missing columns in ``ani_closest.tsv`` (`#735 <https://github.com/Ecogenomics/GTDBTk/pull/735>`_).
 
