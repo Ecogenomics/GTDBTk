@@ -20,6 +20,7 @@ import tempfile
 import unittest
 
 from gtdbtk.external.fasttree import FastTree
+from tests.common import TESTS_DATA_DIR
 
 
 class TestFastTree(unittest.TestCase):
@@ -27,8 +28,8 @@ class TestFastTree(unittest.TestCase):
     def setUp(self):
         self.dir_tmp = tempfile.mkdtemp(prefix='gtdbtk_tmp_')
         self.cpus = 1
-        self.test_msa = 'tests/data/example.faa'
-        self.test_msa_gz = 'tests/data/example.faa.gz'
+        self.test_msa = os.path.join(TESTS_DATA_DIR, 'example.faa')
+        self.test_msa_gz = os.path.join(TESTS_DATA_DIR, 'example.faa.gz')
 
     def tearDown(self):
         shutil.rmtree(self.dir_tmp)

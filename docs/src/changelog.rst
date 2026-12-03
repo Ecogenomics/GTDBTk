@@ -30,6 +30,7 @@ Changes:
 * ``check_install`` checks for ``gplace`` instead of ``pplacer`` and ``guppy``.
 * ``gtdbtk.json`` no longer records ``scratch_dir`` and ``full_tree``; output directories from earlier versions can still be resumed.
 * DendroPy is pinned below version 5, which writes the genome IDs in trees without quotes.
+* Packaging: SPDX license (``GPL-3.0-or-later``), dependency minimums raised to what gtdb-gplace requires (``numpy >= 1.26``, ``tqdm >= 4.67``, ``dendropy >= 4.6``), the repository's ``tests`` package is no longer installed, and the sdist includes the full test suite.
 
 Bug Fixes:
 

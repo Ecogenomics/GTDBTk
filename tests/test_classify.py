@@ -30,6 +30,7 @@ from gtdbtk.biolib_lite.taxonomy import Taxonomy
 from gtdbtk.classify import Classify
 from gtdbtk.config.output import *
 from gtdbtk.files.gplace_classification import GPlaceClassifyFileAR53
+from tests.common import TESTS_DATA_DIR
 
 
 class TestClassify(unittest.TestCase):
@@ -38,8 +39,8 @@ class TestClassify(unittest.TestCase):
         self.classify = Classify()
         self.out_dir = tempfile.mkdtemp(prefix='gtdbtk_tmp_')
         self.prefix = 'gtdbtk'
-        self.pplacer_dir_reference = 'tests/data/pplacer_dir_reference'
-        self.aln_dir_ref = 'tests/data/align_dir_reference/align'
+        self.pplacer_dir_reference = os.path.join(TESTS_DATA_DIR, 'pplacer_dir_reference')
+        self.aln_dir_ref = os.path.join(TESTS_DATA_DIR, 'align_dir_reference', 'align')
         self.user_msa_file = os.path.join(self.aln_dir_ref, 'gtdbtk.ar53.user_msa.fasta')
         self.taxonomy_file = CONFIG.TAXONOMY_FILE
         self.gtdb_taxonomy = Taxonomy().read(self.taxonomy_file)

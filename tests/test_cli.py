@@ -27,14 +27,15 @@ import unittest
 from gtdbtk.biolib_lite.logger import logger_setup
 from gtdbtk.config.output import *
 from gtdbtk.main import OptionsParser
+from tests.common import GTDBTK_TEST_GENOMES_DIR, TESTS_DATA_DIR
 
 
 class TestCli(unittest.TestCase):
 
     def setUp(self):
         self.identify_dir_reference = os.path.join(os.path.dirname(__file__), 'data/identify_dir_reference/')
-        self.align_dir_reference = 'tests/data/align_dir_reference/'
-        self.genome_dir = 'gtdbtk/tests/data/genomes/'
+        self.align_dir_reference = os.path.join(TESTS_DATA_DIR, 'align_dir_reference')
+        self.genome_dir = GTDBTK_TEST_GENOMES_DIR
 
         self.options = argparse.ArgumentParser()
         self.options.batchfile = None
@@ -268,7 +269,7 @@ class TestCli(unittest.TestCase):
     def test_root(self):
         """Test that rooting is successful when called through the CLI"""
         options = argparse.ArgumentParser()
-        options.input_tree = 'tests/data/pplacer_dir_reference/gtdbtk.ar53.classify.tree'
+        options.input_tree = os.path.join(TESTS_DATA_DIR, 'pplacer_dir_reference', 'gtdbtk.ar53.classify.tree')
         options.outgroup_taxon = 'p__Altiarchaeota'
         options.output_tree = os.path.join(self.generic_out_path, 'test.rooted.tree')
         options.custom_taxonomy_file = None

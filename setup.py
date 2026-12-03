@@ -30,14 +30,12 @@ setup(
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'Intended Audience :: Science/Research',
-        'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
         'Natural Language :: English',
         'Programming Language :: Python :: 3',
         'Programming Language :: Python :: 3.12',
         'Programming Language :: Python :: 3.13',
         'Topic :: Scientific/Engineering :: Bio-Informatics',
     ],
-    data_files=[("", ["LICENSE"])],
     description=meta['description'],
     entry_points={
         'console_scripts': [
@@ -48,8 +46,8 @@ setup(
     # dendropy is capped below 5: dendropy 5 honours unquoted_underscores=True
     # when writing trees, which removes the quotes around genome IDs in the trees GTDB-Tk writes.
     # gtdb-gplace provides the gplace command used for placement (it needs Python >= 3.12).
-    install_requires=['dendropy >= 4.5, < 5', 'numpy >= 1.23', 'tqdm >= 4.35', 'gtdb-gplace >= 0.1.1'],
-    license=meta['license'],
+    install_requires=['dendropy >= 4.6, < 5', 'numpy >= 1.26', 'tqdm >= 4.67', 'gtdb-gplace >= 0.1.1'],
+    license='GPL-3.0-or-later',
     long_description=readme(),
     long_description_content_type='text/markdown',
     maintainer=meta['maintainer'],
