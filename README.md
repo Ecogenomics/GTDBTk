@@ -35,7 +35,7 @@ Be sure to check the [hardware requirements](https://ecogenomics.github.io/GTDBT
 Documentation for GTDB-Tk can be found [here](https://ecogenomics.github.io/GTDBTk/).
 
 
-📣 **GTDB-Tk v2.9.0 released** (December 2, 2026), see [announcements](https://ecogenomics.github.io/GTDBTk/announcements.html).
+📣 **GTDB-Tk v2.9.0 released** (December 3, 2026), see [announcements](https://ecogenomics.github.io/GTDBTk/announcements.html).
 
 ## 🔄 What's changed in v2.9.0
 

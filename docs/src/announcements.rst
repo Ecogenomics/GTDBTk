@@ -4,7 +4,7 @@ Announcements
 GTDB-Tk 2.9.0 available
 -----------------------
 
-*December 2, 2026*
+*December 3, 2026*
 
 * GTDB-Tk version ``2.9.0`` is now available. No new reference data is required (R232).
 * Genomes are placed with `gPlace <https://github.com/cmc-aau/gPlace>`_ instead of pplacer. Bacterial genomes are placed in the full bacterial tree (divide-and-conquer is removed), so some bacterial classifications can differ from 2.8.x.
