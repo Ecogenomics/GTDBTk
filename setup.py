@@ -55,8 +55,9 @@ setup(
     maintainer=meta['maintainer'],
     maintainer_email=meta['maintainer_email'],
     name=meta['name'],
-    packages=find_packages(),
-    package_data={'gtdbtk': ['VERSION', 'tests/data/genomes/*']},
+    # the repo's top-level tests/ package must not be installed into site-packages
+    packages=find_packages(exclude=['tests', 'tests.*']),
+    package_data={'gtdbtk': ['tests/data/genomes/*']},
     scripts=["gtdbtk/scripts/gtdb_to_ncbi_majority_vote.py"],
     python_requires=meta['python_requires'],
     url=meta['url'],
