@@ -56,15 +56,15 @@ GTDB-Tk reaches the memory limit during placement
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Placing genomes in the reference tree with gPlace is the step that needs the most memory. By default
-gPlace places untiled: it holds the likelihood vectors of the whole reference tree in memory, which is
-the fastest way to place but needs about 300 GB for the bacterial tree, more than GTDB-Tk 2.8
-needed (~140 GB). gPlace warns in the GTDB-Tk log when its
+gPlace places untiled: it holds the likelihood vectors of the whole reference tree in memory, which
+needs about 310 GiB for the bacterial tree, more than GTDB-Tk 2.8
+needed (~140 GiB). gPlace warns in the GTDB-Tk log when its
 estimated peak memory is above the memory available to it (the machine's memory, or a SLURM or cgroup limit).
 
 Use ``--gplace_max_memory`` to set the memory gPlace may use, for example ``--gplace_max_memory 64G``
 (``K``, ``M``, ``G`` and ``T`` are binary units, as in SLURM; a plain number is GiB). If placement does
-not fit within that limit, gPlace places the tree tile by tile: the results are identical, the run is
-slower. Leave some memory for the rest of GTDB-Tk, e.g. set it a few GB below your job's memory request.
+not fit within that limit, gPlace places the tree tile by tile, with identical results (in our tests
+with 1,000 bacterial genomes, ``50G`` was not slower than untiled). Leave some memory for the rest of GTDB-Tk, e.g. set it a few GB below your job's memory request.
 
 ``--scratch_dir`` from earlier versions has no effect with gPlace, and ``--pplacer_cpus`` is read as
 ``--gplace_cpus``; both will be removed in the next release.

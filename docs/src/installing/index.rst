@@ -33,31 +33,31 @@ Hardware requirements
      - Storage
      - Time
    * - Archaea
-     - ~16 GB
+     - ~15 GiB
      - ~100 GB
      - ~45 minutes / 1,000 genomes @ 64 CPUs
    * - Bacteria
-     - ~320 GB, or the limit set with ``--gplace_max_memory`` (e.g. 64 GB)
+     - ~310 GiB, or the limit set with ``--gplace_max_memory`` (e.g. 64 GiB)
      - ~100 GB
      - ~45 minutes / 1,000 genomes @ 64 CPUs
    * - ANI screen (skani), all genomes
-     - ~15 GB up to 50 genomes; ~40-50 GB above 50 genomes
+     - ~15 GiB up to 50 genomes; ~40-50 GiB above 50 genomes
      - included above
      - included above
 
 
 .. note::
    Placement with gPlace is the step that needs the most memory. By default gPlace places untiled:
-   it holds the whole reference tree in memory, which is fastest but needs more memory than GTDB-Tk 2.8
-   (~300 GB for the bacterial tree on R232, against ~140 GB with 2.8's divide-and-conquer approach;
-   archaea need ~16 GB). With ``--gplace_max_memory`` (e.g. ``64G``) it places the tree tile by tile
-   within that limit, with identical results; e.g. ``50G`` placed bacteria in 8 tiles with a ~45 GB
-   peak, taking about 1.5× longer than untiled.
+   it holds the whole reference tree in memory, which needs more memory than GTDB-Tk 2.8
+   (~310 GiB for the bacterial tree on R232, against ~140 GiB with 2.8's divide-and-conquer approach;
+   archaea need ~15 GiB). With ``--gplace_max_memory`` (e.g. ``64G``) it places the tree tile by tile
+   within that limit, with identical results. With 1,000 bacterial genomes and 64 CPUs, ``50G`` placed them
+   in 9 tiles with a peak below 42 GiB, and placement was no slower than untiled (224 s vs 252 s).
    See :ref:`faq_memory` for more information.
 
    The ANI screen runs before placement and can need more memory than archaeal placement, or than bacterial
    placement limited with ``--gplace_max_memory``: above 50 genomes, skani builds an index of all reference markers
-   (~40-50 GB on R232, measured with 16 CPUs). Plan for the larger of the ANI screen and placement.
+   (~40-50 GiB on R232, measured with 16 CPUs). Plan for the larger of the ANI screen and placement.
 
 
 Python libraries
