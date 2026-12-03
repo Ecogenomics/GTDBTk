@@ -1,5 +1,11 @@
+:tocdepth: 1
+
 Announcements
 =============
+
+.. raw:: html
+
+   <p>Go to: <select class="jump-menu" aria-label="Go to a release"></select></p>
 
 GTDB-Tk 2.9.0 available
 -----------------------

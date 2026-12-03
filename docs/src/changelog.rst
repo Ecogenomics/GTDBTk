@@ -1,6 +1,12 @@
+:tocdepth: 1
+
 
 Change log
 ==========
+
+.. raw:: html
+
+   <p>Go to: <select class="jump-menu" aria-label="Go to a release"></select></p>
 
 2.9.0
 -----

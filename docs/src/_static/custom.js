@@ -27,3 +27,24 @@ $(document).ready(function () {
         }
     });
 });
+
+/* Jump-to menu (announcements, changelog): one option per section of the page */
+$(document).ready(function () {
+    $('select.jump-menu').each(function () {
+        let select = $(this);
+        $(this).closest('section').children('section').each(function () {
+            let heading = $(this).children('h2').first().clone();
+            heading.find('a.headerlink').remove();
+            select.append($('<option>').val('#' + this.id).text(heading.text().trim()));
+        });
+        if (window.location.hash) {
+            select.val(window.location.hash);
+        }
+        select.on('change', function () {
+            window.location.hash = this.value;
+        });
+        $(window).on('hashchange', function () {
+            select.val(window.location.hash);
+        });
+    });
+});
