@@ -1,0 +1,3 @@
+include LICENSE README.md
+graft tests
+global-exclude *.py[cod] __pycache__

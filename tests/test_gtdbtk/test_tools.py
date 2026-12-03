@@ -25,6 +25,7 @@ from dendropy.simulate import treesim
 
 from gtdbtk import tools
 from gtdbtk.tools import TreeTraversal, calculate_patristic_distance
+from tests.common import GTDBTK_TEST_GENOMES_DIR
 
 
 class TestTools(unittest.TestCase):
@@ -99,7 +100,7 @@ class TestTools(unittest.TestCase):
         self.assertEqual(len(join_dict), 4)
 
     def test_sha256(self):
-        file = 'gtdbtk/tests/data/genomes/genome_1.fna'
+        file = os.path.join(GTDBTK_TEST_GENOMES_DIR, 'genome_1.fna')
         self.assertEqual(tools.sha256(
             file), '64a8a537d4d964366d7eecefc7cb806f82db5544')
 

@@ -23,13 +23,14 @@ import unittest
 from gtdbtk.config.common import CONFIG
 from gtdbtk.files.classify_summary import ClassifySummaryFileAR53
 from gtdbtk.tools import sha256
+from tests.common import GTDBTK_TEST_GENOMES_DIR, TESTS_DATA_DIR
 
 
 class TestMain(unittest.TestCase):
     """Used to test the CLI. Currently just checks all exit codes."""
 
-    genome_dir = 'gtdbtk/tests/data/genomes/'
-    genome_dir_gz = 'tests/data/genomes_gz/'
+    genome_dir = GTDBTK_TEST_GENOMES_DIR
+    genome_dir_gz = os.path.join(TESTS_DATA_DIR, 'genomes_gz')
     cpus = '30'
 
     def setUp(self):
