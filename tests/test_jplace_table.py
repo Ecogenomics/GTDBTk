@@ -57,9 +57,9 @@ class TestJplaceTable(unittest.TestCase):
         self.assertAlmostEqual(table.red(2, 0.4), 0.0)                # at P
 
     def test_red_missing_node(self):
-        # C has no RED: the first reference node below in level order (R1) is used
-        table = self._table(RED.replace('R1|R2\t0.6\n', ''))
-        self.assertAlmostEqual(table.red(2, 0.1), 0.0 + 1.0 * 0.3 / (0.3 + 0.4))
+        # every node of the reference tree needs a RED: C has none
+        with self.assertRaisesRegex(GTDBTkExit, '1 nodes of the reference tree have no RED .* edge 2'):
+            self._table(RED.replace('R1|R2\t0.6\n', ''))
 
     def test_placement_taxonomy(self):
         table = self._table()
@@ -86,6 +86,14 @@ class TestJplaceTable(unittest.TestCase):
         with gzip.open(self.table_file, 'wt') as fh:
             fh.write('# tree_sha1\tabc\n# red_sha1\tabc\n' + '\t'.join(['edge_num', 'red_below', 'red_above',
                      'path_below', 'path_above', 'edge_length', 'placement_taxonomy']) + '\n')
+        with self.assertRaises(GTDBTkExit):
+            JplaceTable(self.table_file)
+        # a table with the path_below / path_above columns must be rebuilt
+        with gzip.open(self.table_file, 'wt') as fh:
+            fh.write('# tree_sha1\tabc\n# red_sha1\tabc\n# taxonomy_sha1\tabc\n' + '\t'.join(
+                ['edge_num', 'red_below', 'red_above', 'path_below', 'path_above', 'edge_length',
+                 'placement_taxonomy', 'parent_taxon', 'parent_red', 'child_taxon', 'child_red',
+                 'n_refs', 'first_ref', 'rank_names']) + '\n')
         with self.assertRaises(GTDBTkExit):
             JplaceTable(self.table_file)
 

@@ -51,6 +51,11 @@ Hardware requirements
    peak, taking about 1.5× longer than untiled.
    See :ref:`faq_memory` for more information.
 
+.. note::
+   The skani ANI screen sketches the user genomes in batches of 20,000 and searches each batch against
+   the skani database shard by shard. The sketches need about 5 GB of temporary disk per batch
+   (~0.25 MB per genome); use ``--tmpdir`` to write them elsewhere if ``/tmp`` is small.
+
 
 Python libraries
 ----------------

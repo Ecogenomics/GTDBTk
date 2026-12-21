@@ -27,7 +27,7 @@ from gtdbtk.biolib_lite.newick import parse_label
 from gtdbtk.biolib_lite.taxonomy import Taxonomy
 from gtdbtk.exceptions import GTDBTkExit
 
-TABLE_HEADER = ['edge_num', 'red_below', 'red_above', 'path_below', 'path_above', 'edge_length',
+TABLE_HEADER = ['edge_num', 'red_below', 'red_above', 'edge_length',
                 'placement_taxonomy', 'parent_taxon', 'parent_red', 'child_taxon', 'child_red',
                 'n_refs', 'first_ref', 'rank_names']
 FINGERPRINTS = ['tree_sha1', 'red_sha1', 'taxonomy_sha1']
@@ -76,8 +76,8 @@ class JplaceTableBuilder(object):
     (see scripts/build_jplace_table.py).
 
     For each edge, with C the node below it and P the node above:
-    - RED: RED of the closest reference nodes below and above, and the path lengths to them
-      (as Classify._assign_mrca_red);
+    - RED of C and P (every node of the reference tree has a RED, so these are the nodes
+      Classify._assign_mrca_red finds);
     - placement_taxonomy: labels above the edge (as Classify._get_gplace_taxonomy);
     - what the RED / topology rules read (Classify._classify_red_topology): the first labelled
       node above the edge (parent_taxon, parent_red), the first node below labelled with the
@@ -110,6 +110,11 @@ class JplaceTableBuilder(object):
                 else:
                     nd = leaf_of[labels[0]]
                 nd.red = float(red_value)
+        no_red = [nd for nd in self.tree.preorder_node_iter() if nd.red is None]
+        if no_red:
+            raise GTDBTkExit(f'{len(no_red):,} nodes of the reference tree have no RED in {red_file} '
+                             f'(e.g. the node below edge {no_red[0].annotations.get_value("edge_num")}): '
+                             f'every reference node needs one.')
 
         self._reference_genomes(taxonomy_file)
 
@@ -152,24 +157,10 @@ class JplaceTableBuilder(object):
             else:
                 nd.labelled = nd.parent_node.labelled if nd.parent_node else None
 
-    def _red_row(self, node):
-        """(RED of C, RED of P, path C -> edge, path edge -> P); the path below is None when C
-        is the edge's own lower node."""
-        # C: first node with a RED in level order from the edge's lower node (as
-        # _assign_mrca_red's levelorder_iter; a query leaf never has one)
-        low = next(nd for nd in node.levelorder_iter() if nd.red is not None)
-        below = None
-        if low is not node:
-            below, cur = max(low.edge_length or 0.0, 1e-9), low.parent_node
-            while cur is not node:
-                below += cur.edge_length
-                cur = cur.parent_node
-        # P: first node with a RED above the edge
-        above, cur = 0.0, node.parent_node
-        while cur.red is None:
-            above += cur.edge_length
-            cur = cur.parent_node
-        return low.red, cur.red, below, above
+    @staticmethod
+    def _red_row(node):
+        """(RED of C, RED of P): the edge's own lower and upper nodes, as every node has a RED."""
+        return node.red, node.parent_node.red
 
     @staticmethod
     def _taxonomy(node):
@@ -211,9 +202,9 @@ class JplaceTableBuilder(object):
             for edge_num, node in sorted(self.node_of_edge.items()):
                 if node.parent_node is None:
                     continue                                      # the root has no edge to place on
-                red_below, red_above, below, above = self._red_row(node)
+                red_below, red_above = self._red_row(node)
                 parent_taxon, parent_red, child_taxon, child_red = self._topology(node)
-                fh.write('\t'.join([str(edge_num), str(red_below), str(red_above), _str(below), str(above),
+                fh.write('\t'.join([str(edge_num), str(red_below), str(red_above),
                                     str(node.edge_length or 0.0), self._taxonomy(node),
                                     parent_taxon, _str(parent_red), child_taxon, _str(child_red),
                                     str(node.n_refs), _str(node.first_ref),
@@ -259,9 +250,9 @@ class JplaceTable(object):
         if edge_num not in self.rows:
             values = self.lines[edge_num].rstrip('\n').split('\t')
             row = dict(zip(TABLE_HEADER, values))
-            for col in ('red_below', 'red_above', 'path_above', 'edge_length'):
+            for col in ('red_below', 'red_above', 'edge_length'):
                 row[col] = float(row[col])
-            for col in ('path_below', 'parent_red', 'child_red'):
+            for col in ('parent_red', 'child_red'):
                 row[col] = None if row[col] == '' else float(row[col])
             row['n_refs'] = int(row['n_refs'])
             row['first_ref'] = row['first_ref'] or None
@@ -272,15 +263,12 @@ class JplaceTable(object):
     def red(self, edge_num, distal_length):
         """RED of the node a genome placed at (edge_num, distal_length) is attached to."""
         row = self.row(edge_num)
-        length, above, below = row['edge_length'], row['path_above'], row['path_below']
-        up = (length - distal_length) + above                       # attachment point -> P
-        if below is None:
-            # C -> P as _assign_mrca_red sums it on the tog tree: C's edge there is the part below
-            # the genome, floored at 1e-9, so a genome placed on C (distal 0) gets a RED slightly
-            # below C's instead of equal to it (ties in the RED rules go the same way as with the tree)
-            total = max(distal_length, 1e-9) + (length - distal_length) + above
-        else:
-            total = below + length + above
+        length = row['edge_length']
+        up = length - distal_length                                 # attachment point -> P
+        # C -> P as _assign_mrca_red sums it on the tog tree: C's edge there is the part below
+        # the genome, floored at 1e-9, so a genome placed on C (distal 0) gets a RED slightly
+        # below C's instead of equal to it (ties in the RED rules go the same way as with the tree)
+        total = max(distal_length, 1e-9) + (length - distal_length)
         return row['red_above'] + (row['red_below'] - row['red_above']) * (up / total)
 
     def placement_taxonomy(self, edge_num):
