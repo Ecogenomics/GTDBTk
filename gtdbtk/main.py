@@ -15,6 +15,7 @@
 #                                                                             #
 ###############################################################################
 import argparse
+import gzip
 import logging
 import ntpath
 import os
@@ -45,7 +46,7 @@ from gtdbtk.exceptions import *
 from gtdbtk.external.fasttree import FastTree
 from gtdbtk.files.stage_logger import ANIScreenStep, IdentifyStep, ClassifyStep, AlignStep, \
     InferStep, RootStep, DecorateStep, StageLogger, DeNovoSpeciesStep
-from gtdbtk.ani_rep import SkaniRawHitsFile
+from gtdbtk.ani_rep import SkaniRawHitsFile, SkaniFailedGenomesFile
 from gtdbtk.de_novo_species import GenomeClustering
 from gtdbtk.files.gtdb_radii import GTDBRadiiFile
 from gtdbtk.infer_ranks import InferRanks
@@ -231,7 +232,42 @@ class OptionsParser(object):
                              f'same id as GTDB-Tk reference genomes, please '
                              f'rename them. See gtdb.warnings.log.')
 
+        self._check_fasta_start(genomic_files)
+
         return genomic_files, tln_tables
+
+    def _check_fasta_start(self, genomic_files):
+        """Warn about genome files whose first character (after decompression) is not '>':
+        GTDB-Tk expects standard FASTA files, and skani skips files that start with ';' comment
+        lines or a blank line, so these genomes would be classified without ANI. Each file is
+        checked once per run (classify_wf reads the genome list in each step)."""
+        if not hasattr(self, '_fasta_start_checked'):
+            self._fasta_start_checked = set()
+        not_fasta = []
+        for genome_id, genome_path in sorted(genomic_files.items()):
+            if genome_path in self._fasta_start_checked:
+                continue
+            self._fasta_start_checked.add(genome_path)
+            try:
+                open_file = gzip.open if genome_path.endswith('.gz') else open
+                with open_file(genome_path, 'rb') as fh:
+                    first = fh.read(1)
+            except (OSError, EOFError):
+                first = b''
+            if first != b'>':
+                not_fasta.append((genome_id, genome_path))
+
+        if not_fasta:
+            n = len(not_fasta)
+            self.warnings.info(f"The following {n} genome file{'' if n == 1 else 's'} "
+                               f"do{'es' if n == 1 else ''} not start with '>':")
+            for genome_id, genome_path in not_fasta:
+                self.warnings.info(f'{genome_id}\t{genome_path}')
+            self.logger.warning(f"{n:,} genome file{'' if n == 1 else 's'} do{'es' if n == 1 else ''} not start "
+                                f"with '>' (e.g. {not_fasta[0][1]}): GTDB-Tk expects standard FASTA files "
+                                f"(no ';' comment lines or blank lines before the first '>'). skani cannot read "
+                                f"{'it' if n == 1 else 'them'}, so {'it' if n == 1 else 'they'} would be classified "
+                                f"without ANI, and other steps may fail. See gtdbtk.warnings.log.")
 
     def _read_taxonomy_files(self, options) -> Dict[str, Tuple[str, str, str, str, str, str, str]]:
         """Read and merge taxonomy files."""
@@ -594,10 +630,12 @@ class OptionsParser(object):
 
         ani_summary_files = {}
         unassigned_hits_file = None
+        skani_failed_file = None
         if self.stage_logger.has_stage(ANIScreenStep):
             previous_ani_step = self.stage_logger.get_stage(ANIScreenStep)
             ani_summary_files = previous_ani_step.output_files
             unassigned_hits_file = previous_ani_step.unassigned_hits_file
+            skani_failed_file = previous_ani_step.skani_failed_file
 
         if not all_classified_ani:
             check_dir_exists(options.align_dir)
@@ -628,6 +666,7 @@ class OptionsParser(object):
                      genes=options.genes,
                      ani_summary_files=ani_summary_files,
                      unassigned_hits_file=unassigned_hits_file,
+                     skani_failed_file=skani_failed_file,
                      all_classified_ani=all_classified_ani,
                      all_failed_prodigal=all_failed_prodigal,
                     process_classified_genomes=process_classified_genomes,
@@ -701,6 +740,7 @@ class OptionsParser(object):
         ani_step.status = 'completed'
         ani_step.output_files=reports
         ani_step.unassigned_hits_file = unassigned_hits_file
+        ani_step.skani_failed_file = aniscreener.skani_failed_file
 
         self.stage_logger.steps.append(ani_step)
 
@@ -738,7 +778,10 @@ class OptionsParser(object):
         clustering = GenomeClustering(options.de_novo_species, genomes, GTDBRadiiFile(), options.out_dir,
                                       options.prefix, cpus=options.cpus,
                                       af_threshold=options.min_af if options.min_af else CONFIG.AF_THRESHOLD)
-        clustering.parse(genomes.keys())
+        skani_failed = set()
+        if ani_step.skani_failed_file and os.path.isfile(ani_step.skani_failed_file):
+            skani_failed = SkaniFailedGenomesFile.read(ani_step.skani_failed_file)
+        clustering.parse(clustering.exclude_skani_failed(genomes.keys(), skani_failed))
         clusters_file = os.path.join(options.out_dir, PATH_DE_NOVO_SPECIES.format(prefix=options.prefix))
         sp_cluster, gtdb_members, changing_reps_genomes = clustering.run(
             gtdb_assignment, SkaniRawHitsFile.read(unassigned_hits_file), clusters_file)

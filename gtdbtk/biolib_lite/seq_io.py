@@ -29,7 +29,34 @@ nucleotide_bases = {'a', 'c', 'g', 't'}
 insertion_bases = {'-', '.'}
 
 
-def read_fasta(fasta_file, keep_annotation=False):
+def fasta_read_error(fasta_file):
+    """Why read_fasta() cannot read a FASTA file (it prints a traceback and exits), checked the
+    same way but without exiting: text before the first '>' header (e.g. ';' comment lines), or
+    a file that cannot be read or decompressed (e.g. a truncated gzip). None if it can be read.
+    Blank lines are allowed, as in read_fasta(). A missing file is not reported here: input
+    paths are checked when GTDB-Tk starts."""
+    if not os.path.isfile(fasta_file):
+        return None
+    try:
+        if fasta_file.endswith('.gz'):
+            file_f, file_mode = gzip.open, 'rt'
+        else:
+            file_f, file_mode = open, 'r'
+        seen_header = False
+        with file_f(fasta_file, file_mode) as f:
+            for line_number, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                if line[0] == '>':
+                    seen_header = True
+                elif not seen_header:
+                    return f"line {line_number} is before the first '>' header"
+    except (OSError, EOFError, UnicodeDecodeError) as e:
+        return str(e)
+    return None
+
+
+def read_fasta(fasta_file, keep_annotation=False, quiet=False):
     """Read sequences from fasta file.
 
     Parameters
@@ -38,6 +65,9 @@ def read_fasta(fasta_file, keep_annotation=False):
         Name of fasta file to read.
     keep_annotation : boolean
         Determine is sequence id should contain annotation.
+    quiet : boolean
+        Exit without printing the traceback when fasta_read_error() can tell why the file
+        cannot be read: the caller reports it (e.g. GTDB-Tk's Prodigal step).
 
     Returns
     -------
@@ -79,9 +109,10 @@ def read_fasta(fasta_file, keep_annotation=False):
         for seq_id, seq in seqs.items():
             seqs[seq_id] = ''.join(seq).replace(' ', '')
     except:
-        print(traceback.format_exc())
-        print()
-        print("[Error] Failed to process sequence file: " + fasta_file)
+        if not (quiet and fasta_read_error(fasta_file)):
+            print(traceback.format_exc())
+            print()
+            print("[Error] Failed to process sequence file: " + fasta_file)
         sys.exit(1)
 
     return seqs

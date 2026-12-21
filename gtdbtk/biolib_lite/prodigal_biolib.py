@@ -80,7 +80,8 @@ class Prodigal(object):
             os.system('cp %s %s' %
                       (os.path.abspath(genome_file), aa_gene_file))
         else:
-            seqs = read_fasta(genome_file)
+            # a file GTDB-Tk cannot read is reported by the caller with its reason, not as a traceback
+            seqs = read_fasta(genome_file, quiet=True)
 
             if len(seqs) == 0:
                 self.logger.warning('Cannot call Prodigal on an empty genome. '

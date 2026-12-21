@@ -1,13 +1,13 @@
 import logging
 import os
 
-from gtdbtk.ani_rep import ANIRep, ANISummaryFile, SkaniRawHitsFile
+from gtdbtk.ani_rep import ANIRep, ANISummaryFile, SkaniRawHitsFile, SkaniFailedGenomesFile
 from gtdbtk.biolib_lite.common import make_sure_path_exists, canonical_gid
 from gtdbtk.biolib_lite.seq_io import read_fasta
 
 from gtdbtk.biolib_lite.taxonomy import Taxonomy
 from gtdbtk.classify import Classify
-from gtdbtk.config.output import DIR_ANISCREEN, PATH_ANISCREEN_UNASSIGNED_HITS
+from gtdbtk.config.output import DIR_ANISCREEN, PATH_ANISCREEN_UNASSIGNED_HITS, PATH_ANISCREEN_SKANI_FAILED
 
 from gtdbtk.files.gtdb_radii import GTDBRadiiFile
 from gtdbtk.config.common import CONFIG
@@ -27,6 +27,8 @@ class ANIScreener(object):
         self.cpus = cpus
         self.af_threshold = af_threshold if af_threshold else CONFIG.AF_THRESHOLD
         self.gtdb_radii = GTDBRadiiFile()
+        # genomes skani could not read, saved for classify (SkaniFailedGenomesFile)
+        self.skani_failed_file = None
 
     def run_aniscreen(self,genomes,out_dir,prefix):
 
@@ -38,6 +40,9 @@ class ANIScreener(object):
         ani_rep = ANIRep(self.cpus)
 
         skani_results = ani_rep.run_skani(genomes, prefix,output_dir=out_dir)
+        # always written (even if empty) so a stale file from a previous run is never reused
+        self.skani_failed_file = os.path.join(out_dir, PATH_ANISCREEN_SKANI_FAILED.format(prefix=prefix))
+        SkaniFailedGenomesFile.write(self.skani_failed_file, ani_rep.skani_failed_genomes, genomes)
 
         taxonomy = Taxonomy().read(CONFIG.TAXONOMY_FILE, canonical_ids=True)
 

@@ -50,6 +50,8 @@ class FakeProc(object):
             os.makedirs(out_dir)
             with open(args[args.index('-l') + 1]) as fh:
                 for genome in fh.read().split():
+                    if 'unreadable' in os.path.basename(genome):
+                        continue                                    # skani skips the files it cannot read
                     with open(os.path.join(out_dir, os.path.basename(genome) + '.sketch'), 'w') as fh_sketch:
                         fh_sketch.write(genome)
             return
@@ -99,7 +101,8 @@ class TestSkaniShards(unittest.TestCase):
                 mock.patch.object(type(CONFIG), 'SKANI_QUERY_BATCH', batch_size), \
                 mock.patch('gtdbtk.external.skani.subprocess.Popen',
                            side_effect=lambda args, **kw: FakeProc(args, int(args[1] == fail))) as popen:
-            result = SkANI(2, force_single=False).run_all_vs_all(ql, self.reverse_ql, self.dir)
+            self.skani = SkANI(2, force_single=False)
+            result = self.skani.run_all_vs_all(ql, self.reverse_ql, self.dir)
         return result, popen
 
     def test_every_shard_searched_and_hits_pooled(self):
@@ -122,6 +125,16 @@ class TestSkaniShards(unittest.TestCase):
         self.assertEqual([call.args[0][1] for call in popen.call_args_list], ['sketch', 'search', 'search', 'search'] * 2)
         # the sketches of each batch are deleted once it has been searched
         self.assertEqual([name for name in os.listdir(self.dir) if name.startswith('skani_batch_')], [])
+
+    def test_unreadable_genome(self):
+        # a genome skani cannot read has no sketch: it is reported, the others are searched as usual
+        expected, _ = self.run_search()
+        self.reverse_ql['/user/unreadable.fna'] = 'q3'
+        with self.assertLogs('timestamp', level='WARNING') as logs:
+            result, _ = self.run_search()
+        self.assertEqual(result, expected)
+        self.assertEqual(self.skani.unreadable_genomes, {'q3': '/user/unreadable.fna'})
+        self.assertIn('skani could not read 1 genome (e.g. q3)', logs.output[0])
 
     def test_queries_sharing_a_file_name(self):
         self.reverse_ql = {'/sample_a/contigs.fna': 'sample_a', '/sample_b/contigs.fna': 'sample_b'}

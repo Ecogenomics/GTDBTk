@@ -4,7 +4,7 @@ import os
 from collections import defaultdict
 from typing import List
 
-from gtdbtk.biolib_lite.common import canonical_gid
+from gtdbtk.biolib_lite.common import canonical_gid, make_sure_path_exists
 from gtdbtk.biolib_lite.execute import check_dependencies
 from gtdbtk.biolib_lite.taxonomy import Taxonomy
 from gtdbtk.config.common import CONFIG
@@ -26,6 +26,8 @@ class ANIRep(object):
         """
         self.logger = logging.getLogger('timestamp')
         self.cpus = cpus
+        # ids of the genomes skani could not read in the last run_skani
+        self.skani_failed_genomes = set()
 
 
 
@@ -81,6 +83,7 @@ class ANIRep(object):
         self.logger.info(f'Calculating all vs all ANI with skani v{SkANI._get_version()}.')
         skani = SkANI(self.cpus, force_single=False)
         skani_results = skani.run_vs_all_reps(genomes,prefix,output_dir=output_dir,skani_preset=skani_preset)
+        self.skani_failed_genomes = skani.unreadable_genomes
         return skani_results
 
 
@@ -197,6 +200,32 @@ class SkaniRawHitsFile(object):
                 qry_gid, ref_gid, ani, af = line.rstrip('\n').split('\t')
                 results.setdefault(qry_gid, {})[ref_gid] = {'ani': float(ani), 'af': float(af)}
         return results
+
+
+class SkaniFailedGenomesFile(object):
+    """User genomes skani could not read (no ANI to the GTDB representatives).
+
+    Written by the ani_screen step so that classify (run later with skip_ani_screen=True,
+    e.g. in classify_wf or on resume) can add a warning to their summary rows.
+    """
+    COLUMNS = ['user_genome', 'genome_file']
+
+    @staticmethod
+    def write(path, gids, genomes):
+        make_sure_path_exists(os.path.dirname(path))
+        with open(path, 'w') as fh:
+            fh.write('\t'.join(SkaniFailedGenomesFile.COLUMNS) + '\n')
+            for gid in sorted(gids):
+                fh.write(f'{gid}\t{genomes.get(gid, "")}\n')
+
+    @staticmethod
+    def read(path):
+        """Returns the set of user genome ids."""
+        with open(path) as fh:
+            header = fh.readline().rstrip('\n').split('\t')
+            if header != SkaniFailedGenomesFile.COLUMNS:
+                raise GTDBTkExit(f'Unexpected columns in skani failed genomes file {path}: {header}')
+            return {line.split('\t')[0] for line in fh if line.strip()}
 
 
 class ANIClosestFile(object):

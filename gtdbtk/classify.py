@@ -29,7 +29,7 @@ import dendropy
 from numpy import median as np_median
 
 from gtdbtk.config.common import CONFIG
-from gtdbtk.ani_rep import ANIRep, ANISummaryFile, SkaniRawHitsFile
+from gtdbtk.ani_rep import ANIRep, ANISummaryFile, SkaniRawHitsFile, SkaniFailedGenomesFile
 from gtdbtk.biolib_lite.common import make_sure_path_exists,canonical_gid
 from gtdbtk.biolib_lite.execute import check_dependencies
 from gtdbtk.biolib_lite.newick import parse_label
@@ -39,6 +39,7 @@ from gtdbtk.config.output import *
 from gtdbtk.de_novo_species import GenomeClustering
 from gtdbtk.exceptions import GenomeMarkerSetUnknown, GTDBTkExit
 from gtdbtk.external.gplace import GPlace
+from gtdbtk.external.skani import SKANI_UNREADABLE_WARNING
 from gtdbtk.jplace_table import JplaceTable, TableEdge, best_placements
 
 from gtdbtk.files.classify_summary import ClassifySummaryFileAR53, ClassifySummaryFileBAC120, ClassifySummaryFileRow
@@ -288,6 +289,7 @@ class Classify(object):
             genes=False,
             ani_summary_files=None,
             unassigned_hits_file=None,
+            skani_failed_file=None,
             all_classified_ani=False,
             all_failed_prodigal=False,
             process_classified_genomes=False,
@@ -324,11 +326,14 @@ class Classify(object):
         de_novo_clusters = GenomeClustering.read_clusters(de_novo_clusters_file) if de_novo_clusters_file else None
         # de novo representatives whose cluster has been written to a summary file
         self.de_novo_reps_written, de_novo_all_reps = set(), set()
+        # genomes skani could not read: a warning is added to their summary rows
+        self.skani_failed_genomes = set()
 
         if not skip_ani_screen:
             ani_rep = ANIRep(self.cpus)
             # we store all the skani information in the classify directory
             skani_results = ani_rep.run_skani(genomes, prefix)
+            self.skani_failed_genomes = ani_rep.skani_failed_genomes
             # retain raw hits for the tree stage
             raw_skani_results = skani_results
 
@@ -355,6 +360,10 @@ class Classify(object):
 
         # classify_wf / resume: skani was run by the ani_screen step, not here. Reload the raw hits
         # of genomes it did not classify so below-radius / low-AF reporting still happens (Issue #717).
+        # classify_wf / resume: the genomes skani could not read in the ANI screen step
+        if skip_ani_screen and not genes and skani_failed_file and os.path.isfile(skani_failed_file):
+            self.skani_failed_genomes = SkaniFailedGenomesFile.read(skani_failed_file)
+
         if skip_ani_screen and not genes and unassigned_hits_file:
             if os.path.isfile(unassigned_hits_file):
                 raw_skani_results = SkaniRawHitsFile.read(unassigned_hits_file)
@@ -476,6 +485,7 @@ class Classify(object):
                                 summary_file.add_row(row)
 
                     if summary_file.has_row():
+                        warning_counter += self._add_skani_failed_warnings(summary_file)
                         summary_file.write()
                         output_files.setdefault(marker_set_id, []).append(summary_file.path)
                         # Symlink to the summary file from the root
@@ -562,6 +572,7 @@ class Classify(object):
                     if marker_set_id == 'bac120':
                         self.add_failed_genomes_to_summary(align_dir, summary_file, prefix)
                     if summary_file.has_row():
+                        warning_counter += self._add_skani_failed_warnings(summary_file)
                         summary_file.write()
                         output_files.setdefault(marker_set_id, []).append(summary_file.path)
                         # Symlink to the summary file from the root
@@ -649,6 +660,7 @@ class Classify(object):
                         tln_table_summary_file.genomes, percent_multihit_dict, bac_ar_diff, warning_counter,
                         marker_set_id)
 
+                warning_counter = warning_counter + self._add_skani_failed_warnings(summary_file)
 
                 if len(warning_counter) > 0:
                     sum_of_genomes =  len(set(genomes_to_process+prodigal_failed_counter))
@@ -688,6 +700,7 @@ class Classify(object):
                     summary_file.add_row(row)
 
                 if summary_file.has_row():
+                    self._add_skani_failed_warnings(summary_file)
                     summary_file.write()
                     output_files.setdefault(marker_set_id, []).append(summary_file.path)
                     # Symlink to the summary file from the root
@@ -715,7 +728,7 @@ class Classify(object):
         self.logger.info(f'De novo species clustering of {len(genomes):,} genomes.')
         clustering = GenomeClustering(de_novo_species_file, genomes, self.gtdb_radii, out_dir, prefix,
                                       cpus=self.cpus, af_threshold=self.af_threshold)
-        clustering.parse(genomes.keys())
+        clustering.parse(clustering.exclude_skani_failed(genomes.keys(), getattr(self, 'skani_failed_genomes', set())))
         de_novo_file = os.path.join(out_dir, PATH_DE_NOVO_SPECIES.format(prefix=prefix))
         sp_cluster, _gtdb_members, changing_reps_genomes = clustering.run(gtdb_assignment, raw_skani_results,
                                                                            de_novo_file)
@@ -1303,6 +1316,23 @@ class Classify(object):
                         warning_counter.append(infos[0])
 
         return warning_counter
+
+    def _add_skani_failed_warnings(self, summary_file):
+        """Add SKANI_UNREADABLE_WARNING to the summary rows of the genomes skani could not read
+        (self.skani_failed_genomes): they were classified without ANI. Returns their ids."""
+        gids = []
+        for gid in sorted(getattr(self, 'skani_failed_genomes', set())):
+            if gid not in summary_file.rows:
+                continue
+            row = summary_file.get_row(gid)
+            if isinstance(row.warnings, list):
+                warnings = row.warnings
+            else:
+                warnings = row.warnings.split(';') if row.warnings else []
+            if SKANI_UNREADABLE_WARNING not in warnings:
+                row.warnings = ';'.join(warnings + [SKANI_UNREADABLE_WARNING])
+            gids.append(gid)
+        return gids
 
     def add_failed_genomes_to_summary(self, align_dir, summary_file, prefix):
         warning_counter = []

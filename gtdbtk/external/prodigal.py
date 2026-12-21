@@ -20,13 +20,20 @@ import multiprocessing as mp
 import os
 import shutil
 import subprocess
+import sys
 
 from gtdbtk.biolib_lite.prodigal_biolib import Prodigal as BioLibProdigal
+from gtdbtk.biolib_lite.seq_io import fasta_read_error
 from gtdbtk.config.output import CHECKSUM_SUFFIX
-from gtdbtk.exceptions import ProdigalException
+from gtdbtk.exceptions import ProdigalException, GTDBTkExit
 from gtdbtk.files.prodigal.tln_table import TlnTableFile
 from gtdbtk.tools import sha256, file_has_checksum, tqdm_log
 
+
+# fail reason (failed_genomes.tsv, summary warnings) of a genome file GTDB-Tk could not read
+UNREADABLE_GENOME_REASON = 'GTDB-Tk could not read the genome file'
+# exit code of a Prodigal worker process that stopped on a genome file GTDB-Tk could not read
+UNREADABLE_GENOME_EXIT_CODE = 3
 
 class Prodigal(object):
     """Perform ab initio gene prediction using Prodigal."""
@@ -101,10 +108,20 @@ class Prodigal(object):
                                      called_genes=False,
                                      translation_table=usr_tln_table)
 
-        # An error occurred in BioLib Prodigal (e.g. a FASTA header without sequence).
+        # An error occurred in BioLib Prodigal (e.g. a FASTA header without sequence), or
+        # GTDB-Tk could not read the genome file (e.g. ';' comment lines, a truncated gzip)
         if not summary_stats:
+            read_error = fasta_read_error(fasta_path)
+            fail_reason = 'Prodigal failed to process the genome'
+            if read_error:
+                fail_reason = f'{UNREADABLE_GENOME_REASON}: {read_error}'
             if self.force:
-                return None, None, None, None, None, False, True, 'Prodigal failed to process the genome'
+                return None, None, None, None, None, False, True, fail_reason
+            elif read_error:
+                # this runs in a worker process: the reason is logged here, and the exit code tells
+                # run() to stop with a short message (an exception would print a traceback per worker)
+                self.logger.error(f"GTDB-Tk could not read the genome file {fasta_path}: {read_error}.")
+                sys.exit(UNREADABLE_GENOME_EXIT_CODE)
             else:
                 raise Exception("An error was encountered while running Prodigal.")
 
@@ -198,6 +215,7 @@ class Prodigal(object):
 
         worker_proc = []
         writer_proc = None
+        unreadable_genome = False
         try:
             manager = mp.Manager()
             out_dict = manager.dict()
@@ -219,6 +237,8 @@ class Prodigal(object):
                 p.join()
 
                 # Gracefully terminate the program.
+                if p.exitcode == UNREADABLE_GENOME_EXIT_CODE:
+                    unreadable_genome = True
                 if p.exitcode != 0:
                     raise ProdigalException('Prodigal returned a non-zero exit code.')
 
@@ -229,6 +249,10 @@ class Prodigal(object):
                 p.terminate()
             if writer_proc:
                 writer_proc.terminate()
+            if unreadable_genome:
+                # the worker logged the file and the reason
+                raise GTDBTkExit('GTDB-Tk could not read one or more genome files (see above): genome files '
+                                 'must be standard FASTA files. Use --force to skip these genomes.')
             raise ProdigalException(f'An exception was caught while running Prodigal: {e}')
 
         # Report if any genomes were skipped due to having already been processed.
@@ -254,12 +278,19 @@ class Prodigal(object):
                 result_dict[gid] = gid_dict
 
         if len(lq_gids + empty_gids) > 0:
+            # genome files GTDB-Tk could not read are reported apart: their genome quality is not the cause
+            unreadable_gids = [gid for gid in empty_gids if fail_reasons[gid].startswith(UNREADABLE_GENOME_REASON)]
+            n_no_genes = len(lq_gids + empty_gids) - len(unreadable_gids)
+            reasons = []
+            if n_no_genes:
+                reasons.append(f'{n_no_genes} as no genes were called by Prodigal (check the genome quality)')
+            if unreadable_gids:
+                reasons.append(f"{len(unreadable_gids)} as GTDB-Tk could not read the genome file "
+                               f"(check that it is a standard FASTA file)")
             self.logger.warning(f'Skipping {len(lq_gids+empty_gids)} of {len(genomic_files)} '
-                                f'genomes as no genes were called by Prodigal. '
-                                f'Check the genome quality (see gtdbtk.warnings.log).')
+                                f'genomes: {"; ".join(reasons)} (see gtdbtk.warnings.log).')
             self.warnings.warning(f'The following {len(lq_gids+empty_gids)} genomes have '
-                                  f'been excluded from analysis due to Prodigal '
-                                  f'failing to call any genes:')
+                                  f'been excluded from analysis (genome, reason):')
 
 
             # If there are few low-quality genomes just output to console.
@@ -268,7 +299,7 @@ class Prodigal(object):
                     self.warnings.info(lq_gid)
                     fails.write(f'{lq_gid}\tNo genes were called by Prodigal\n')
                 for empty_gid in empty_gids:
-                    self.warnings.info(empty_gid)
+                    self.warnings.info(f'{empty_gid}\t{fail_reasons[empty_gid]}')
                     fails.write(f'{empty_gid}\t{fail_reasons[empty_gid]}\n')
             else:
                 for lq_gid in lq_gids:
@@ -276,8 +307,8 @@ class Prodigal(object):
                     self.warnings.info(lq_gid)
                     fails.write(f'{lq_gid}\tNo genes were called by Prodigal\n')
                 for empty_gid in empty_gids:
-                    self.logger.warning(f'Skipping: {empty_gid}')
-                    self.warnings.info(empty_gid)
+                    self.logger.warning(f'Skipping: {empty_gid} ({fail_reasons[empty_gid]})')
+                    self.warnings.info(f'{empty_gid}\t{fail_reasons[empty_gid]}')
                     fails.write(f'{empty_gid}\t{fail_reasons[empty_gid]}\n')
 
         fails.close()

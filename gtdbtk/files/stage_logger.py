@@ -38,6 +38,7 @@ class ANIScreenStep(Steps):
     min_af: Optional[str] = None
     output_files: Optional[Dict] = None
     unassigned_hits_file: Optional[str] = None
+    skani_failed_file: Optional[str] = None
 
 
 @dataclass

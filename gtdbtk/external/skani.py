@@ -36,6 +36,8 @@ from collections import namedtuple
 
 # the shards of the reference package are skani 0.4 databases (markers.bin2, sketches.db2)
 MIN_SKANI_VERSION = (0, 4, 0)
+# warning of the summary file for a genome skani could not read
+SKANI_UNREADABLE_WARNING = 'skani could not read the genome: no ANI to GTDB representatives'
 
 SkaniResult = namedtuple('SkaniResult', ['ref_file', 'query_file', 'ani', 'af_r', 'af_q'])
 
@@ -56,6 +58,9 @@ class SkANI(object):
         self.cpus = max(cpus, 1)
         self.force_single = force_single
         self.logger = logging.getLogger('timestamp')
+        self.warnings = logging.getLogger('warnings')
+        # query genomes skani could not read (no sketch), see _sketch_queries: d[genome id] -> path
+        self.unreadable_genomes = dict()
         self.version = self._get_version()
         self._suppress_v1_warning = False
 
@@ -191,6 +196,9 @@ class SkANI(object):
         one (e.g. contigs.fa in two folders), so each genome is first linked as
         <n>_<file name>. skani reports the linked path as the query file.
 
+        skani skips the files it cannot read (e.g. not starting with '>', or a truncated gzip)
+        with a warning and exits 0: a genome without a sketch is added to unreadable_genomes.
+
         Returns
         -------
         tuple[str, dict[str, str]]
@@ -200,12 +208,13 @@ class SkANI(object):
         sketch_dir = os.path.join(os.path.abspath(tmpdir), 'query_sketches')
         make_sure_path_exists(link_dir)
         genome_list = os.path.join(tmpdir, 'query_genomes.txt')
-        reverse_links = dict()
+        reverse_links, link_paths = dict(), dict()
         with open(genome_list, 'w') as fh_out:
             for idx, genome_path in enumerate(genome_paths):
                 link = os.path.join(link_dir, f'{idx}_{os.path.basename(genome_path)}')
                 os.symlink(os.path.abspath(genome_path), link)
                 reverse_links[link] = reverse_ql.get(genome_path)
+                link_paths[link] = genome_path
                 fh_out.write(f'{link}\n')
 
         args = ['skani', 'sketch', '--separate-sketches', '-t', f'{self.cpus}',
@@ -224,8 +233,7 @@ class SkANI(object):
                 if os.path.isfile(sketch):
                     fh.write(f'{sketch}\n')
                 else:
-                    self.logger.warning(f'skani could not sketch {os.path.realpath(link)}: '
-                                        f'it will have no skani hits.')
+                    self.unreadable_genomes[reverse_links[link]] = link_paths[link]
         return sketch_list, reverse_links
 
     def run_all_vs_all(self, ql,reverse_ql,tmpdir,skani_preset=None,report_progress=True):
@@ -294,6 +302,17 @@ class SkANI(object):
                 shutil.rmtree(batch_dir)
         # skani reports the linked path of each query genome
         reverse_ql = reverse_links
+
+        if self.unreadable_genomes:
+            n = len(self.unreadable_genomes)
+            self.warnings.info(f"skani could not read the following {n} genome{'' if n == 1 else 's'}:")
+            for gid, path in sorted(self.unreadable_genomes.items()):
+                self.warnings.info(f'{gid}\t{path}')
+            self.logger.warning(f"skani could not read {n:,} genome{'' if n == 1 else 's'} "
+                                f"(e.g. {sorted(self.unreadable_genomes)[0]}): no ANI to the GTDB "
+                                f"representatives was computed for {'it' if n == 1 else 'them'}. "
+                                f"Check that the file{'' if n == 1 else 's'} start{'s' if n == 1 else ''} with '>' "
+                                f"and {'is' if n == 1 else 'are'} not truncated (list in the warnings log).")
 
         if len(result_lines)> 1:
             for result_line in result_lines:

@@ -146,6 +146,15 @@ class GenomeClustering(object):
         # user genome ids, set by parse(); every other genome id is a GTDB representative
         self.user_genomes = set()
 
+    def exclude_skani_failed(self, genome_ids, skani_failed):
+        """The genome ids without those skani could not read: with no ANI to any genome, each
+        would become the representative of a new species. They are classified by placement only."""
+        excluded = sorted(set(genome_ids) & set(skani_failed))
+        if excluded:
+            self.logger.warning(f'{len(excluded):,} genome(s) skani could not read are left out of de novo '
+                                f'species clustering (e.g. {excluded[0]}): they are classified by placement only.')
+        return set(genome_ids) - set(skani_failed)
+
     def read_qc_file(self,genomes_to_process=None):
         """ Read completeness and contamination for the genomes to process (all genomes if None),
         without reading the genomes, so it can be checked at startup.
