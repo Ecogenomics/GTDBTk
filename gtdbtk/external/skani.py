@@ -34,6 +34,9 @@ from gtdbtk.config.common import CONFIG
 
 from collections import namedtuple
 
+# the shards of the reference package are skani 0.4 databases (markers.bin2, sketches.db2)
+MIN_SKANI_VERSION = (0, 4, 0)
+
 SkaniResult = namedtuple('SkaniResult', ['ref_file', 'query_file', 'ani', 'af_r', 'af_q'])
 
 
@@ -138,8 +141,100 @@ class SkANI(object):
             return self.parse_results(iter(results_all_vs_all))
 
 
+    def _check_skani_version(self):
+        """The skani database of the reference package needs skani >= MIN_SKANI_VERSION."""
+        found = re.match(r'(\d+)\.(\d+)\.(\d+)', self.version)
+        if found and tuple(int(x) for x in found.groups()) < MIN_SKANI_VERSION:
+            raise GTDBTkExit(f'skani {self.version} cannot read the skani database of this reference package: '
+                             f'skani >= {".".join(map(str, MIN_SKANI_VERSION))} is required.')
+
+    def _skani_shards(self):
+        """The skani shards of the reference package, checked against shards_skani/metadata.tsv."""
+        shards = CONFIG.SKANI_SHARDS
+        if not shards:
+            raise GTDBTkExit(f'No skani shards (shard_000, shard_001, ...) found in {CONFIG.SKANI_SHARDS_DIR}.')
+        num_shards = CONFIG.SKANI_NUM_SHARDS
+        if num_shards is not None and num_shards != len(shards):
+            raise GTDBTkExit(f'{CONFIG.SKANI_SHARDS_DIR} has {len(shards)} skani shards but its metadata.tsv '
+                             f'lists {num_shards}: the reference package is incomplete.')
+        return shards
+
+    def _search(self, base_args, database, query_list, result_lines):
+        """Runs skani search of the genomes or sketches in query_list against one skani database
+        and adds the result lines to result_lines."""
+        #args += ['-t',f'{self.cpus}','-s',f'{skani_s}','--min-af',f'{skani_min_af}','--trace','--ql', ql, '--rl', rl, '-o', '/dev/stdout']
+        args = base_args + ['-t',f'{self.cpus}','-d', database, '--ql', query_list,'--short-header', '-o', '/dev/stdout']
+
+        capture_output= []
+
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8')
+
+        for line in proc.stdout:
+            line = line.strip()
+            capture_output.append(line)
+            self.logger.debug(line)
+            # if the line does not start with a timer we parse it
+            if not re.match(r'^\[\d\d:\d\d:\d\d\.\d+\]', line):
+                result_lines.add((line.strip()))
+
+        proc.wait()
+
+        if proc.returncode != 0:
+            self.logger.error('STDOUT:\n' + "\n".join(capture_output))
+            raise GTDBTkExit(f'skani returned a non-zero exit code on {database}.')
+
+    def _sketch_queries(self, genome_paths, reverse_ql, tmpdir):
+        """Sketches a batch of query genomes (skani sketch --separate-sketches) so that the
+        search of each shard reads these sketches instead of sketching the genomes again.
+
+        skani names each sketch after the genome file name and two query genomes can share
+        one (e.g. contigs.fa in two folders), so each genome is first linked as
+        <n>_<file name>. skani reports the linked path as the query file.
+
+        Returns
+        -------
+        tuple[str, dict[str, str]]
+            The path to the list of query sketches and the query id of each linked path.
+        """
+        link_dir = os.path.join(os.path.abspath(tmpdir), 'query_genomes')
+        sketch_dir = os.path.join(os.path.abspath(tmpdir), 'query_sketches')
+        make_sure_path_exists(link_dir)
+        genome_list = os.path.join(tmpdir, 'query_genomes.txt')
+        reverse_links = dict()
+        with open(genome_list, 'w') as fh_out:
+            for idx, genome_path in enumerate(genome_paths):
+                link = os.path.join(link_dir, f'{idx}_{os.path.basename(genome_path)}')
+                os.symlink(os.path.abspath(genome_path), link)
+                reverse_links[link] = reverse_ql.get(genome_path)
+                fh_out.write(f'{link}\n')
+
+        args = ['skani', 'sketch', '--separate-sketches', '-t', f'{self.cpus}',
+                '-l', genome_list, '-o', sketch_dir]
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8')
+        stdout, _ = proc.communicate()
+        self.logger.debug(stdout)
+        if proc.returncode != 0:
+            self.logger.error('STDOUT:\n' + stdout)
+            raise GTDBTkExit('skani sketch returned a non-zero exit code on the query genomes.')
+
+        sketch_list = os.path.join(tmpdir, 'query_sketches.txt')
+        with open(sketch_list, 'w') as fh:
+            for link in reverse_links:
+                sketch = os.path.join(sketch_dir, f'{os.path.basename(link)}.sketch')
+                if os.path.isfile(sketch):
+                    fh.write(f'{sketch}\n')
+                else:
+                    self.logger.warning(f'skani could not sketch {os.path.realpath(link)}: '
+                                        f'it will have no skani hits.')
+        return sketch_list, reverse_links
+
     def run_all_vs_all(self, ql,reverse_ql,tmpdir,skani_preset=None,report_progress=True):
-        """Runs skani in batch mode against all genomes in the GTDB.
+        """Runs skani in batch mode against all genomes in the GTDB: the query genomes are searched
+        against each shard of the reference database in turn (peak memory is that of the largest
+        shard) and the hits of all shards are pooled, which gives the same hits as one database.
+        The query genomes are processed in batches of CONFIG.SKANI_QUERY_BATCH: each batch is
+        sketched once, searched against every shard, and its sketches are then deleted, so the
+        temporary directory never holds more than one batch of sketches.
 
         Parameters
         ----------
@@ -159,36 +254,46 @@ class SkANI(object):
 
         ani_af = set()
 
-        args = ['skani', 'search']
+        base_args = ['skani', 'search']
         if skani_preset:
             # is skani_preset doesnt start with "--" then add "--" to it
             if not skani_preset.startswith('--'):
                 preset = f'--{skani_preset}'
-                args.append(preset)
+                base_args.append(preset)
 
-
-        #args += ['-t',f'{self.cpus}','-s',f'{skani_s}','--min-af',f'{skani_min_af}','--trace','--ql', ql, '--rl', rl, '-o', '/dev/stdout']
-        args += ['-t',f'{self.cpus}','-d', CONFIG.SKANI_SKETCHDB, '--ql', ql,'--short-header', '-o', '/dev/stdout']
-
+        self._check_skani_version()
         result_lines = set()
-        capture_output= []
 
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8')
+        shards = self._skani_shards()
+        with open(ql) as fh:
+            genome_paths = [line.strip() for line in fh if line.strip()]
+        batch_size = CONFIG.SKANI_QUERY_BATCH
+        batches = [genome_paths[i:i + batch_size] for i in range(0, len(genome_paths), batch_size)]
 
-        for line in proc.stdout:
-            line = line.strip()
-            capture_output.append(line)
-            self.logger.debug(line)
-            # if the line does not start with a timer we parse it
-            if not re.match(r'^\[\d\d:\d\d:\d\d\.\d+\]', line):
-                result_lines.add((line.strip()))
-
-        proc.wait()
-        #remove the last printed line
-
-        if proc.returncode != 0:
-            self.logger.error('STDOUT:\n' + "\n".join(capture_output))
-            raise GTDBTkExit('skani returned a non-zero exit code.')
+        self.logger.info(f'Searching {len(genome_paths):,} query genomes against {len(shards)} skani shards '
+                         f'in {len(batches)} batch{"es" if len(batches) > 1 else ""} of up to {batch_size:,} genomes.')
+        reverse_links = dict()
+        # one step per shard search: the bar shows the batch and shard being searched
+        with tqdm_log(total=len(batches) * len(shards), unit='shard', disable=not report_progress,
+                      bar_format='==> Searched {n_fmt}/{total_fmt} {unit}s ({percentage:.0f}%) '
+                                 '|{bar:15}| [ETA {remaining}{postfix}]') as p_bar:
+            for batch_idx, batch in enumerate(batches, 1):
+                batch_dir = os.path.join(tmpdir, f'skani_batch_{batch_idx}')
+                p_bar.set_postfix_str(f'batch {batch_idx}/{len(batches)}: sketching {len(batch):,} genomes')
+                self.logger.debug(f'skani batch {batch_idx}/{len(batches)}: sketching {len(batch):,} query genomes.')
+                # each batch of query genomes is sketched once and the sketches searched against each shard
+                query_sketches, batch_reverse_links = self._sketch_queries(batch, reverse_ql, batch_dir)
+                reverse_links.update(batch_reverse_links)
+                for shard_idx, shard in enumerate(shards, 1):
+                    shard_name = os.path.basename(shard.rstrip(os.sep))
+                    p_bar.set_postfix_str(f'batch {batch_idx}/{len(batches)}, shard {shard_idx}/{len(shards)} ({shard_name})')
+                    self.logger.debug(f'skani batch {batch_idx}/{len(batches)}: searching shard '
+                                      f'{shard_idx}/{len(shards)} ({shard_name}).')
+                    self._search(base_args, shard, query_sketches, result_lines)
+                    p_bar.update(1)
+                shutil.rmtree(batch_dir)
+        # skani reports the linked path of each query genome
+        reverse_ql = reverse_links
 
         if len(result_lines)> 1:
             for result_line in result_lines:

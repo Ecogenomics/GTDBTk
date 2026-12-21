@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 from functools import lru_cache
 
@@ -92,6 +93,8 @@ class __GTDBTkCommonConfig:
     SKANI_IDENTITY_SKETCH_THRESHOLD = 85.0
     SKANI_GENOMES_EXT = "_genomic.fna.gz"
     SKANI_MIN_AF = 15.0
+    # number of query genomes sketched and searched against all skani shards at a time
+    SKANI_QUERY_BATCH = 20000
 
     # Minimum quality for a user genome to become a de novo representative.
     # Genomes below these values can still join a cluster.
@@ -266,8 +269,30 @@ class __GTDBTkCommonConfig:
         return f"gtdb_{self.VERSION_DATA}_rps23.refpkg"
 
     @property
-    def SKANI_SKETCHDB(self):
-        return os.path.join(self.SKANI_DIR, "database/")
+    def SKANI_SHARDS_DIR(self):
+        """The folder of the skani shards (skani/database/shards_skani/)."""
+        return os.path.join(self.SKANI_DIR, "database", "shards_skani/")
+
+    @property
+    def SKANI_SHARDS(self):
+        """The skani shard databases of the reference package (shards_skani/shard_000, shard_001, ...), sorted."""
+        if not os.path.isdir(self.SKANI_SHARDS_DIR):
+            return []
+        return sorted(os.path.join(self.SKANI_SHARDS_DIR, name) for name in os.listdir(self.SKANI_SHARDS_DIR)
+                      if re.fullmatch(r'shard_\d+', name) and os.path.isdir(os.path.join(self.SKANI_SHARDS_DIR, name)))
+
+    @property
+    def SKANI_NUM_SHARDS(self):
+        """Number of shards recorded in shards_skani/metadata.tsv (num_shards), or None if not recorded."""
+        metadata_file = os.path.join(self.SKANI_SHARDS_DIR, 'metadata.tsv')
+        if not os.path.isfile(metadata_file):
+            return None
+        with open(metadata_file) as fh:
+            for line in fh:
+                key, _, value = line.strip().partition(':')
+                if key == 'num_shards':
+                    return int(value)
+        return None
 
     @property
     def SKANI_REFERENCE_EXTENSION(self):
